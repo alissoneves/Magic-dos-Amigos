@@ -104,3 +104,12 @@ dialog::backdrop{background:#031415d9}
 .g.W,.g.U,.g.B,.g.R,.g.G,.g.C{color:#0d0f0f}
 .evhero .g{width:160px;height:160px;box-shadow:-4px 7px 0 #0006}.evhero .g svg{width:76%;height:76%}
 .tile span b{display:inline-block;color:var(--hot)}
+/* manual */
+.man p,.man li,.man dd{max-width:68ch}.man section{display:grid;gap:14px}.man h3{margin:8px 0 0;font:700 22px/1.1 "Grenze",serif}
+.man nav button{padding:4px 14px}
+.man ol,.man ul{margin:0;padding-left:22px;display:grid;gap:10px}.man li::marker{color:var(--hot);font-weight:800}
+.man dl{margin:0;display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:10px 20px}.man dt{font-weight:800}.man dd{margin:0}
+.man .sum{font-size:17px;font-weight:500}
+.mev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 24px}
+.mev>div{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}.mev .g{width:40px;height:40px}
+@media(max-width:600px){.man dl{grid-template-columns:1fr;gap:2px}.man dd{margin-bottom:12px}}
