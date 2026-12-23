@@ -57,7 +57,7 @@ function vMesa(){
  <div class="pool">${tot.map(d=>`<button class="tile" data-a="off" data-d="${d.id}" aria-pressed="${!S.off[d.id]}">${pic(d)}<span>${esc(d.n)}${S.off[d.id]?'<br><b>Fora</b>':''}</span></button>`).join('')}</div></section>
  <section style="display:grid;gap:18px"><h2>Regras da partida</h2>
  <div><p class="soft">Vida inicial</p><div class="row">${opt('life',S.cfg.life,[[20,'20'],[30,'30'],[40,'40'],[60,'60']])}</div></div>
- <div><p class="soft">Um evento por vez, com ${DURACAO} rodadas cada</p><div class="row">${opt('evt',S.cfg.evt?1:0,[[1,'Com eventos'],[0,'Sem eventos']])}</div></div>
+ <div><p class="soft">Um evento por vez, durante 1 turno de cada jogador</p><div class="row">${opt('evt',S.cfg.evt?1:0,[[1,'Com eventos'],[0,'Sem eventos']])}</div></div>
  <div><p class="soft">Tempo por turno</p><div class="row">${tempos()}</div></div>
  <div><p class="soft">Sons</p><div class="row">${sons()}</div></div>
  <details id="evs"><summary><span>Baralho de eventos</span><span class="soft">${act} de ${EV.length}</span></summary>${EV.map(e=>`<div class="ev">${gl(e.g)}<div><b>${e.n}</b><br><span class="soft">${edesc(e)}</span></div><button data-a="ev" data-v="${e.id}" aria-pressed="${!S.cfg.ev[e.id]}">${S.cfg.ev[e.id]?'Fora':'Dentro'}</button></div>`).join('')}</details></section>
@@ -85,7 +85,7 @@ function vManual(){
  <dt>Foto do comandante</dt><dd>Perde a cor junto com a vida: colorida com a vida inicial, preto e branco no zero. Toque nela para abrir o dano de comandante recebido, o veneno e o botão de virar o painel para quem senta do outro lado.</dd>
  <dt>Contorno laranja</dt><dd>Mostra de quem é a vez.</dd>
  <dt>Passar turno</dt><dd>Vai para o próximo jogador vivo. Quando todos jogam, a rodada vira.</dd>
- <dt>Barra do topo</dt><dd>Mostra o evento ativo e quantas rodadas faltam. Toque para ler ou encerrar.</dd>
+ <dt>Barra do topo</dt><dd>Mostra o evento ativo, com um risco para cada jogador que ainda vai jogar com ele. Toque para ler ou encerrar.</dd>
  <dt>Cronômetro</dt><dd>Opcional, de 1 a 5 minutos por turno. Bipa nos últimos 10 segundos e avisa no fim, mas não passa a vez sozinho. Toque nele para pausar.</dd>
  <dt>Desfazer</dt><dd>Volta uma ação por vez, até 80.</dd>
  <dt>Menu</dt><dd>Sortear outro evento, histórico, placar, sortear quem começa, tela cheia, encerrar, tempo por turno e sons.</dd></dl></section>
@@ -94,15 +94,16 @@ function vManual(){
  <dt>Lifelink</dt><dd>Quem causou ganha a vida correspondente.</dd>
  <dt>Todos os oponentes</dt><dd>Aplica o mesmo dano em todos os outros vivos.</dd></dl>
  <p class="sum">Use o botão Dano quando houver evento de cor, Cabeça a prêmio ou Pacto de sangue. Os botões − e −5 não sabem quem atacou, então não contam esses três.</p></section>
- <section id="eventos"><h2>Eventos</h2><p>São ${EV.length}, mas só um vale por vez. O primeiro sai quando a partida começa e dura ${DURACAO} rodadas. Quando acaba, o app sorteia outro. Nenhum repete até o baralho acabar, a não ser que os outros estejam desligados.</p>
+ <section id="eventos"><h2>Eventos</h2><p>São ${EV.length}, mas só um vale por vez. O primeiro sai quando a partida começa e dura uma volta na mesa: 1 turno de cada jogador. Com 4 na mesa, são 4 turnos. Quando acaba, o app sorteia outro. Nenhum repete até o baralho acabar, a não ser que os outros estejam desligados.</p>
  <h3>O app faz a conta</h3>${lst(EV.filter(conta))}<h3>Vocês aplicam na mesa</h3>${lst(EV.filter(e=>!conta(e)))}</section>
  <section id="fim"><h2>Eliminação e vitória</h2><p>Sai do jogo quem chega a 0 de vida, 10 de veneno ou 21 de dano de um mesmo comandante.</p>
  <p><b>Vingança do além.</b> Quando já há alguém eliminado, o próximo evento vem em dupla. Um dos eliminados, sorteado, escolhe qual cai sobre os vivos.</p>
  <p>O último de pé vence. Ao salvar, a partida entra no placar e o app já sorteia a próxima.</p>
  <p><b>Placar.</b> Mostra os comandantes que mais vencem, as vitórias e as eliminações de cada um. A eliminação vai para quem causou o último dano no botão Dano ou no dano de comandante. Se a vida zerar pelos botões − ou −5, o app pergunta quem foi. No último duelo, conta para quem venceu.</p></section>
  <section id="duvidas"><h2>Dúvidas da mesa</h2><dl>
- <dt>E se a gente encerrar um evento antes?</dt><dd>Sai outro na próxima virada de rodada. Pelo Menu, dá para trocar na hora.</dd>
- <dt>Os eventos de “cada rodada” já valem na primeira?</dt><dd>Sim. Agem assim que saem e em mais ${DURACAO-1} viradas.</dd>
+ <dt>E se a gente encerrar um evento antes?</dt><dd>Sai outro no próximo turno. Pelo Menu, dá para trocar na hora.</dd>
+ <dt>E os eventos de “começo do turno”?</dt><dd>Agem na hora para quem está jogando e depois no turno de cada um, até fechar a volta.</dd>
+ <dt>E se alguém for eliminado no meio?</dt><dd>O turno dessa pessoa deixa de contar.</dd>
  <dt>Seca e Maré de vida mexem em tudo?</dt><dd>Não. O Segundo fôlego, a Tempestade e os ajustes na tela do comandante entram sem bônus nem redução.</dd>
  <dt>O prêmio muda de cabeça?</dt><dd>Não. Fica com quem estava na frente quando o evento saiu.</dd>
  <dt>Posso criar decks?</dt><dd>Sim, em Editar decks. Lá também se troca a foto de qualquer comandante.</dd>
@@ -127,11 +128,12 @@ function vPlacar(){
  <section><div class="row">${zerar?`${btn('zera2','Apagar tudo mesmo','','hot')}${btn('zera0','Cancelar')}`:btn('zera1','Zerar placar')}</div></section>
  </div><div class="bar"><div>${volta}</div></div>`}
 const etxt=e=>E(e.id).t.replace('{c}',COR[e.c]).replace('{p}',nm(e.p)),ecor=e=>e.c||E(e.id).g;
+const restam=o=>plural(o.falta.length,'turno restante','turnos restantes'),volta=()=>{const v=alive(S.game).map(p=>p.id);return{falta:v,tot:v.length}};
 const ename=e=>E(e.id).cor?`${e.id==='furia'?'Fúria':'Fraqueza'} ${COR[e.c]}`:E(e.id).n;
 function vGame(){
  const g=S.game,n=g.ps.length;
 const o=g.act[0];
- return `<div class="game ${o&&ecor(o)==='R'?'fogo':''}">${o?`<button class="evb" data-a="see" data-v="0">${gl(ecor(o))}<span class="n"><b>${ename(o)}</b><br><span class="soft">${esc(o.txt||etxt(o))}</span></span><span class="pip" role="img" aria-label="${plural(o.left,'rodada restante','rodadas restantes')}">${Array.from({length:DURACAO},(_,i)=>`<i class="${i<o.left?'on':''}"></i>`).join('')}</span></button>`:`<p class="evb soft">${S.cfg.evt?'Sem evento agora. Sai um na virada da rodada.':'Partida sem eventos'}</p>`}
+ return `<div class="game ${o&&ecor(o)==='R'?'fogo':''}">${o?`<button class="evb" data-a="see" data-v="0">${gl(ecor(o))}<span class="n"><b>${ename(o)}</b><br><span class="soft">${esc(o.txt||etxt(o))}</span></span><span class="pip" role="img" aria-label="${restam(o)}">${Array.from({length:o.tot},(_,i)=>`<i class="${i<o.falta.length?'on':''}"></i>`).join('')}</span></button>`:`<p class="evb soft">${S.cfg.evt?'Sem evento agora. Sai um no próximo turno.':'Partida sem eventos'}</p>`}
  <div class="pans n${n}">${g.ps.map(p=>{const d=deck(p.deck);return `<section class="pan ${d.c[0]} ${p.flip?'flip':''}" id="p-${p.id}" aria-label="${esc(p.name)}"><button class="art" data-a="ply" data-p="${p.id}" aria-label="Detalhes de ${esc(p.name)}, ${esc(d.n)}">${pic(d)}<b>${esc(p.name)}</b></button><div class="stripe">${[...d.c].map(c=>`<i class="${c}"></i>`).join('')}</div>
  <div class="ctl"><div class="info"><span class="l"></span><span class="r"></span></div><div class="life"><button data-a="chg" data-p="${p.id}" data-v="-1" aria-label="Menos 1">−</button><output></output><button data-a="chg" data-p="${p.id}" data-v="1" aria-label="Mais 1">+</button></div>
  <div class="quick"><button data-a="chg" data-p="${p.id}" data-v="-5">−5</button><button data-a="dano" data-p="${p.id}">Dano</button><button data-a="chg" data-p="${p.id}" data-v="5">+5</button></div></div></section>`}).join('')}</div>
@@ -207,20 +209,22 @@ function pull(){
 }
 function accept(i){
  const g=S.game,o=g.offer.l[i],e=E(o.id);mark();g.offer=null;log(`evento ${ename(o)}`);
- g.act=[{...o,left:DURACAO}];const av=agir();
+ g.act=[{...o,...volta()}];const av=agir();
  close();render();if(av)aviso(av);if(ecor(o)==='R')FX.play($('#fx'),'R',2600);zera();after();
 }
-/* efeito de começo de rodada do evento ativo */
-function agir(){const g=S.game,o=g.act[0],e=o&&E(o.id);if(!e?.go||alive(g).length<2)return '';const vv=alive(g);o.txt=e.go(vv);vv.forEach(p=>p.ult='evento');log(`${e.n}: ${o.txt}`);return `${e.n}: ${o.txt}`}
+/* efeito de começo de turno do evento ativo */
+function agir(){const g=S.game,o=g.act[0],e=o&&E(o.id);if(!e?.go||alive(g).length<2||out(g.ps[g.turn]))return '';const vv=alive(g);o.txt=e.go(vv,g.ps[g.turn]);vv.forEach(p=>p.ult='evento');log(`${e.n}: ${o.txt}`);return `${e.n}: ${o.txt}`}
 let tt;function aviso(t){const a=$('#aviso');a.textContent=t;a.className='on';clearTimeout(tt);tt=setTimeout(()=>a.className='',3600)}
 function pass(){
  flushAll();if(dlg.open)return;const g=S.game;if(alive(g).length<2)return open('win');
- mark();let i=g.turn,nr=false,av='';
+ mark();let i=g.turn,nr=false,av='';const foi=g.ps[i].id;
  do{i++;if(i>=g.ps.length){i=0;nr=true}}while(out(g.ps[i]));
  g.turn=i;zera();SOM.toca('turno');
- if(nr){g.round++;g.act.forEach(e=>e.left--);g.act=g.act.filter(e=>e.left>0);
-  if(g.act.length)av=agir();else if(S.cfg.evt)pull()}
- render();if(av)aviso(av);if(g.offer)open('offer','gira');else{if(nr&&g.act[0]&&ecor(g.act[0])==='R'){FX.play($('#fx'),'R',1800);SOM.toca('R')}after()}
+ if(nr)g.round++;
+ /* o evento acaba quando todos os vivos jogaram um turno com ele */
+ g.act.forEach(e=>e.falta=e.falta.filter(id=>id!==foi&&!out(gp(id))));g.act=g.act.filter(e=>e.falta.length);
+ if(g.act.length)av=agir();else if(S.cfg.evt)pull();
+ render();if(av)aviso(av);if(g.offer)open('offer','gira');else{if(g.act[0]&&ecor(g.act[0])==='R')FX.play($('#fx'),'R',1300);after()}
 }
 function hits(){
  const g=S.game,src=g.ps.find(p=>p.id===D.src),ts=D.all?alive(g).filter(p=>p.id!==D.src):[g.ps.find(p=>p.id===D.t)];
@@ -258,7 +262,7 @@ function sDano(){const g=S.game,t=g.ps.find(p=>p.id===D.t),r=hits();
  <div class="row"><button data-a="dt" data-v="cmd" aria-pressed="${D.cmd}">É o comandante</button><button data-a="dt" data-v="link" aria-pressed="${D.link}">Lifelink</button><button data-a="dt" data-v="all" aria-pressed="${D.all}">Todos os oponentes</button></div>
  <div class="sum">${r.h.map(x=>`${esc(x.p.name)} perde ${x.v}`).join('<br>')}${r.heal?`<br>${esc(r.src.name)} ${r.heal>0?'ganha':'perde'} ${Math.abs(r.heal)}`:''}${why.length?`<br><span class="soft" style="font-size:15px">Valendo: ${why.join(', ')}</span>`:''}</div>
  ${btn('dok','Aplicar dano',D.n?'':'disabled','hot big')}</div>`}
-function evc(o,foot,extra=''){const e=E(o.id),c=ecor(o);return `<div class="${c} pop"><div class="evhero">${gl(c)}</div></div><div class="sh"><h2>${ename(o)}</h2><p style="font-size:20px">${esc(etxt(o))}</p><p class="soft">${extra||`Vale por ${DURACAO} rodadas.`}${e.cor?' Registre pelo botão Dano para somar sozinho.':''}</p>${foot}</div>`}
+function evc(o,foot,extra=''){const e=E(o.id),c=ecor(o);return `<div class="${c} pop"><div class="evhero">${gl(c)}</div></div><div class="sh"><h2>${ename(o)}</h2><p style="font-size:20px">${esc(etxt(o))}</p><p class="soft">${extra||'Vale por 1 turno de cada jogador.'}${e.cor?' Registre pelo botão Dano para somar sozinho.':''}</p>${foot}</div>`}
 function sOffer(fase){const o=S.game.offer,topo=o.who?`<h2>${esc(o.who)} escolhe do além</h2><p>Quem já saiu decide qual evento cai sobre os vivos.</p>`:'';
  if(fase==='gira')return `<div class="gira" data-a="pula"><h2>${o.who?'Dois eventos vêm aí':'Que evento vem aí?'}</h2>${o.l.map(e=>{const fita=Array.from({length:4},()=>shuffle(EV)).flat().slice(0,30).map(x=>[x.g,x.n]);fita[26]=[ecor(e),ename(e)];return `<div class="jan"><div class="fita">${fita.map(([c,n])=>`<div class="cx ${c}">${gl(c)}<b>${n}</b></div>`).join('')}</div></div>`}).join('')}<p class="soft">Toque para pular</p></div>`;
  return `<canvas class="fxc"></canvas><div class="res ${ecor(o.l[0])==='R'?'fogo':''}">${topo?`<div class="alem">${topo}</div>`:''}${o.l.map((e,i)=>`<div class="carta">${evc(e,btn('acc',o.who?'Escolher este':'Valendo',`data-v="${i}"`,'hot big'))}</div>`).join('')}</div>`}
@@ -275,7 +279,7 @@ let gt;function sorteia(fase){
   let u=null;const tq=()=>{if(!f.isConnected||c.classList.contains('ok'))return;const k=Math.floor((j.clientWidth/2-new DOMMatrix(getComputedStyle(f).transform).m41)/(c.offsetWidth+12));if(u!==null&&k!==u)SOM.toca('tique');u=k;requestAnimationFrame(tq)};tq()});
  gt=setTimeout(()=>{if(sheet?.[0]==='offer'&&S.game?.offer)open('offer')},fim+650);
 }
-function sSee(i){const o=S.game.act[i];return evc(o,`<div class="row">${btn('x','Fechar','','hot')}${btn('rmev','Encerrar evento',`data-v="${i}"`)}</div>`,plural(o.left,'rodada restante','rodadas restantes')+'.')}
+function sSee(i){const o=S.game.act[i];return evc(o,`<div class="row">${btn('x','Fechar','','hot')}${btn('rmev','Encerrar evento',`data-v="${i}"`)}</div>`,restam(o)+'.')}
 function sMenu(){return `<div class="sh">${head('Partida')}${btn('pull','Sortear outro evento','','hot big')}${btn('log','Ver histórico')}${btn('manual','Manual')}${btn('placar','Placar')}${btn('first','Sortear quem começa')}${btn('full','Tela cheia')}${btn('mesa','Ir para a preparação')}${btn('quit','Encerrar sem vencedor')}<div><p class="soft">Tempo por turno</p><div class="row">${tempos()}</div></div><div><p class="soft">Sons</p><div class="row">${sons()}</div></div></div>`}
 function sQuem(id){const g=S.game,p=gp(id);return `<div class="hero" style="display:grid;filter:grayscale(1)">${pic(deck(p.deck))}</div><div class="sh"><h2>Quem eliminou ${esc(p.name)}?</h2>${alive(g).map(q=>btn('quem',esc(q.name),`data-p="${id}" data-v="${q.id}"`,'big')).join('')}<div class="row">${btn('quem','Ninguém',`data-p="${id}" data-v="evento"`)}${btn('undo','Desfazer')}</div></div>`}
 function sLog(){return `<div class="sh">${head('Histórico')}<div class="log">${[...S.game.log].reverse().map(l=>`<p>${esc(l)}</p>`).join('')||'<p>Nada aconteceu ainda.</p>'}</div></div>`}
@@ -355,7 +359,7 @@ foto.addEventListener('change',()=>{const f=foto.files[0];if(!f||!fotoId)return;
 function boot(d){try{const o=d?.S||JSON.parse(localStorage.getItem(KEY));if(o?.players){S={...S,...o,cfg:{...S.cfg,...o.cfg}};
   /* versão 1 não tinha o Alisson */
   if(o.cfg?.every===0)S.cfg.evt=false;delete S.cfg.every;delete S.cfg.mis;
-  if(S.game){S.game.act=S.game.act.slice(-1);S.game.act.forEach(e=>e.left=Math.min(e.left,DURACAO))}
+  if(S.game){S.game.act=S.game.act.slice(-1);S.game.act.forEach(e=>{if(!e.falta){Object.assign(e,volta());delete e.left}})}
   if((o.v||0)<4&&o.wins){S.hist=o.wins.map(w=>({dt:w.dt,ps:[{pid:S.players.find(p=>p.name===w.p)?.id,p:w.p,id:all().find(d=>d.n===w.d)?.id,d:w.d,w:1,k:0}]}));delete S.wins}
   if(S.game)S.game.ps.forEach(p=>{if(out(p)&&p.morto===undefined){p.morto=true;p.por='evento'}});
   S.v=4;if(!o.v){if(!S.players.some(p=>p.name.trim().toLowerCase()==='alisson'))S.players.push({id:'alisson',name:'Alisson',on:S.players.filter(p=>p.on).length<6})}}}catch{}
