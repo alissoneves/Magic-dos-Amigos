@@ -7,7 +7,7 @@ h1{font-size:clamp(40px,8vw,60px)}h2{font-size:32px}
 p{margin:0}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:8px;background:var(--lift);padding:8px 14px;font-weight:700;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ink);color:var(--deep)}
 button:disabled{opacity:.45;cursor:default}
 .hot{background:var(--hot);color:var(--onhot)}
@@ -22,13 +22,17 @@ input[type=text]{width:100%;min-height:44px;font-size:17px;background:var(--deep
 /* preparar */
 .wrap{max-width:1000px;margin:auto;padding:24px 16px 110px}
 .wrap>section{margin-top:32px}
-.pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:14px}
-.pcard{background:var(--deep);border-radius:12px;overflow:hidden;display:grid;align-content:start}
-.fan{display:flex;height:112px;border:0;border-radius:0;padding:0;width:100%;overflow:hidden}
-.fan>*{flex:1;height:100%}
-.pcard.no .fan{filter:grayscale(1) brightness(.5)}
-.pcard .in{padding:12px;display:grid;gap:10px}
+.pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:14px}
+.pcard{background:var(--deep);border-radius:12px;padding:10px;display:grid;gap:10px}
+.pcard.no input{opacity:.5}
 .pcard input[type=text]{font:700 24px/1 "Grenze",serif;background:var(--bg)}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:14px}
+.tile,button.tile[aria-pressed=true]{padding:0;overflow:hidden;background:var(--deep);color:var(--ink);display:grid;grid-template-rows:84px 1fr;text-align:left}
+.tile>:first-child{height:84px}
+.tile span{padding:6px 8px;font-size:15px;line-height:1.15}
+.tile[aria-pressed=false]{opacity:.45}.tile[aria-pressed=false]>:first-child{filter:grayscale(1)}
+.tile[aria-pressed=false] span{text-decoration:line-through}
+select{width:100%;min-height:44px;font-size:17px;background:var(--deep);border:0;border-radius:8px;padding:8px 12px}
 .pic{display:grid;place-items:center;background-size:cover;background-position:50% 25%;overflow:hidden}
 .pic svg{width:min(56%,90px);max-height:70%;fill:currentColor;opacity:.8}
 .duo{display:grid;grid-template-columns:1fr 1fr}.duo>*{height:100%}

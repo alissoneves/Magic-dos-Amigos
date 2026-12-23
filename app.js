@@ -32,12 +32,14 @@ const E=id=>EV.find(e=>e.id===id);
 const MIS=['Cause 10 ou mais de dano a um jogador em um único turno.','Conjure seu comandante três vezes.','Tenha dez ou mais criaturas em campo.','Passe uma rodada inteira sem perder vida, depois da rodada 4.','Destrua ou exile o comandante de alguém.','Elimine um jogador.','Convença alguém a atacar outra pessoa por você.','Anule ou redirecione uma mágica de um oponente.','Conjure três mágicas no mesmo turno.','Fique com 10 de vida ou menos e termine a rodada vivo.','Cause dano a todos os oponentes na mesma rodada.','Tenha a maior criatura da mesa no fim do seu turno.'];
 
 const KEY='mesa-commander-1';
-let S={view:'mesa',players:Object.keys(DECKS).map(n=>({id:n.toLowerCase(),name:n,on:true,from:n})),decks:[],off:{},photos:{},cfg:{life:40,every:2,mis:true,ev:{}},recent:[],wins:[],draw:{},game:null};
+let S={v:2,view:'mesa',players:[...Object.keys(DECKS),'Alisson'].map(n=>({id:n.toLowerCase(),name:n,on:true})),decks:[],off:{},photos:{},cfg:{life:40,every:2,mis:true,ev:{}},recent:[],wins:[],draw:{},game:null};
 let pend={},tm={},undo=[],D=null,rolling=null,sheet=null,showMis=false;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}}
 const base=Object.entries(DECKS).flatMap(([o,l])=>l.map(([id,n,t,cards,c])=>({id,o,n,t,cards,c})));
 const all=()=>[...base,...S.decks],deck=id=>all().find(d=>d.id===id)||{id:'?',n:'Sem comandante',t:'',c:'C'};
-const pool=p=>all().filter(d=>d.o===p.from||d.o===p.id),live=p=>pool(p).filter(d=>!S.off[d.id]);
+/* pool único: o dono é só informação, qualquer jogador pode tirar qualquer deck */
+const live=()=>all().filter(d=>!S.off[d.id]),dono=d=>DECKS[d.o]?d.o:S.players.find(p=>p.id===d.o)?.name||'';
+const grupos=()=>[...new Set(all().map(dono))].filter(Boolean),info=d=>[d.t,dono(d)&&`deck de ${dono(d)}`].filter(Boolean).join(', ');
 const alive=g=>g.ps.filter(p=>!out(p));
 const out=p=>p.life<=0||p.psn>=10||Object.values(p.cmd).some(v=>v>=21);
 const nm=id=>S.game?.ps.find(p=>p.id===id)?.name??'';
@@ -61,25 +63,27 @@ function render(){
 }
 function vMesa(){
  const on=S.players.filter(p=>p.on),wins={};S.wins.forEach(w=>wins[w.p]=(wins[w.p]||0)+1);
- const bad=on.filter(p=>!live(p).length),act=EV.filter(e=>!S.cfg.ev[e.id]).length;
+ const l=live(),tot=all(),few=l.length<on.length,act=EV.filter(e=>!S.cfg.ev[e.id]).length;
  return `<div class="wrap"><h1>Mesa de Commander</h1>
  <section><div class="row" style="justify-content:space-between"><h2>Quem joga hoje</h2>${btn('addp','Adicionar jogador')}</div>
- <div class="pl">${S.players.map(p=>{const l=live(p),n=pool(p).length;return `<article class="pcard ${p.on?'':'no'}">
-  <button class="fan" data-a="decks" data-p="${p.id}" aria-label="Ver decks de ${esc(p.name)}">${(l.length?l.slice(0,4):[{id:'?',c:'C'}]).map(d=>pic(d)).join('')}</button>
-  <div class="in"><input type="text" id="n-${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="18" aria-label="Nome do jogador">
-  <p class="soft">${n===l.length?plural(n,'deck','decks'):`${l.length} de ${n} decks no sorteio`}${wins[p.name]?`, ${plural(wins[p.name],'vitória','vitórias')}`:''}</p>
-  <div class="row"><button data-a="on" data-p="${p.id}" aria-pressed="${p.on}">${p.on?'Vai jogar':'Fora hoje'}</button>${btn('decks','Decks',`data-p="${p.id}"`)}</div></div></article>`}).join('')}</div></section>
+ <div class="pl">${S.players.map(p=>`<article class="pcard ${p.on?'':'no'}">
+  <input type="text" id="n-${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="18" aria-label="Nome do jogador">
+  <div class="row"><button data-a="on" data-p="${p.id}" aria-pressed="${p.on}">${p.on?'Vai jogar':'Fora hoje'}</button>${btn('delp','Remover',`data-p="${p.id}" aria-label="Remover ${esc(p.name)}"`)}${wins[p.name]?`<span class="soft">${plural(wins[p.name],'vitória','vitórias')}</span>`:''}</div></article>`).join('')}</div></section>
+ <section><div class="row" style="justify-content:space-between"><h2>Pool de sorteio</h2>${btn('decks','Editar decks')}</div>
+ <p class="soft" style="margin-top:6px">${l.length===tot.length?`${tot.length} decks`:`${l.length} de ${tot.length} decks`} para qualquer jogador. Toque para tirar ou pôr de volta.</p>
+ <div class="row" style="margin-top:10px">${grupos().map(n=>`<button data-a="grp" data-v="${esc(n)}" aria-pressed="${tot.some(d=>dono(d)===n&&!S.off[d.id])}">Decks de ${esc(n)}</button>`).join('')}${l.length<tot.length?btn('todos','Pôr todos'):''}</div>
+ <div class="pool">${tot.map(d=>`<button class="tile" data-a="off" data-d="${d.id}" aria-pressed="${!S.off[d.id]}">${pic(d)}<span>${esc(d.n)}</span></button>`).join('')}</div></section>
  <section style="display:grid;gap:18px"><h2>Regras da partida</h2>
  <div><p class="soft">Vida inicial</p><div class="row">${opt('life',S.cfg.life,[[20,'20'],[30,'30'],[40,'40'],[60,'60']])}</div></div>
  <div><p class="soft">Puxar um evento</p><div class="row">${opt('every',S.cfg.every,[[1,'Toda rodada'],[2,'A cada 2'],[3,'A cada 3'],[0,'Só quando eu pedir']])}</div></div>
  <div><p class="soft">Missão secreta, que vale 5 de vida</p><div class="row">${opt('mis',S.cfg.mis?1:0,[[1,'Com missões'],[0,'Sem missões']])}</div></div>
  <details id="evs"><summary><span>Baralho de eventos</span><span class="soft">${act} de ${EV.length}</span></summary>${EV.map(e=>`<div class="ev">${gl(e.g)}<div><b>${e.n}</b><br><span class="soft">${e.t.replace('{c}','sorteada').replace('{p}',e.dois?'Dois sorteados:':e.alvo==='max'?'Quem tem mais vida':'Um jogador').replace(' e {q}','')} ${e.i?'Imediato.':`Dura ${plural(e.d,'rodada','rodadas')}.`}</span></div><button data-a="ev" data-v="${e.id}" aria-pressed="${!S.cfg.ev[e.id]}">${S.cfg.ev[e.id]?'Fora':'Dentro'}</button></div>`).join('')}</details></section>
  ${S.wins.length?`<section><h2>Últimas vitórias</h2><div style="margin-top:10px">${S.wins.slice(-6).reverse().map(w=>`<p>${esc(w.p)} com ${esc(w.d)} <span class="soft">em ${esc(w.dt)}</span></p>`).join('')}</div></section>`:''}
- </div><div class="bar"><div>${S.game?btn('volta','Voltar à partida'):''}${btn('sortear',bad.length?`${esc(bad[0].name)} está sem decks`:on.length<2?'Escolha 2 jogadores ou mais':'Sortear comandantes',on.length<2||bad.length?'disabled':'','hot big')}</div></div>`;
+ </div><div class="bar"><div>${S.game?btn('volta','Voltar à partida'):''}${btn('sortear',on.length<2?'Escolha 2 jogadores ou mais':few?'Faltam decks no pool':'Sortear comandantes',on.length<2||few?'disabled':'','hot big')}</div></div>`;
 }
 function vDraw(){
  const on=S.players.filter(p=>p.on);
- return `<div class="wrap"><h1>Comandantes da noite</h1><div class="draw">${on.map(p=>{const d=deck(rolling?.[p.id]||S.draw[p.id]);return `<article class="dc ${d.c[0]}">${pic(d)}<div class="in"><b>${esc(p.name)}</b><h2>${esc(d.n)}</h2><p>${esc(d.t)||'&nbsp;'}</p><div class="row">${[...d.c].map(gl).join('')}</div><div class="row" style="margin-top:8px">${btn('again','Sortear outro',`data-p="${p.id}" ${rolling?'disabled':''}`)}${btn('pick','Escolher',`data-p="${p.id}" ${rolling?'disabled':''}`)}</div></div></article>`}).join('')}</div></div>
+ return `<div class="wrap"><h1>Comandantes da noite</h1><div class="draw">${on.map(p=>{const d=deck(rolling?.[p.id]||S.draw[p.id]);return `<article class="dc ${d.c[0]}">${pic(d)}<div class="in"><b>${esc(p.name)}</b><h2>${esc(d.n)}</h2><p>${esc(info(d))||'&nbsp;'}</p><div class="row">${[...d.c].map(gl).join('')}</div><div class="row" style="margin-top:8px">${btn('again','Sortear outro',`data-p="${p.id}" ${rolling?'disabled':''}`)}${btn('pick','Escolher',`data-p="${p.id}" ${rolling?'disabled':''}`)}</div></div></article>`}).join('')}</div></div>
  <div class="bar"><div>${btn('mesa','Voltar')}${btn('start','Começar partida',rolling?'disabled':'','hot big')}</div></div>`;
 }
 const etxt=e=>E(e.id).t.replace('{c}',COR[e.c]).replace('{p}',nm(e.p)).replace('{q}',nm(e.q));
@@ -163,15 +167,12 @@ function open(k,a){sheet=[k,a];const f={decks:sDecks,pick:sPick,add:sAdd,ply:sPl
  const y=dlg.open?dlg.scrollTop:0;dlg.innerHTML=f(a);if(!dlg.open){dlg.showModal();dlg.scrollTop=0}else dlg.scrollTop=y}
 const close=()=>{sheet=null;showMis=false;if(dlg.open)dlg.close()};
 const head=t=>`<div class="top"><h2>${t}</h2>${btn('x','Fechar')}</div>`;
-function sDecks(id){const p=S.players.find(x=>x.id===id);return `<div class="sh">${head('Decks de '+esc(p.name))}
- <p class="soft">Toque na imagem para trocar a foto do comandante.</p>
- ${pool(p).map(d=>`<div class="dk ${S.off[d.id]?'no':''}"><button data-a="foto" data-d="${d.id}" aria-label="Trocar foto de ${esc(d.n)}" style="padding:0;background:none">${pic(d)}</button><div><b>${esc(d.n)}</b><br><span class="soft">${esc(d.t)}</span></div>${d.own?btn('deld','Excluir',`data-d="${d.id}" data-p="${id}"`):btn('off',S.off[d.id]?'Fora':'No sorteio',`data-d="${d.id}" data-p="${id}" aria-pressed="${!S.off[d.id]}"`)}</div>`).join('')||'<p>Nenhum deck ainda.</p>'}
- ${btn('add','Adicionar deck',`data-p="${id}"`,'hot')}
- ${p.from?'':`<div><p class="soft">Ou pegar emprestada a coleção de</p><div class="row">${Object.keys(DECKS).map(n=>btn('from',n,`data-p="${id}" data-v="${n}"`)).join('')}</div></div>`}
- ${btn('delp','Remover jogador',`data-p="${id}"`)}</div>`}
+function sDecks(){return `<div class="sh">${head('Decks do pool')}
+ <p class="soft">Toque na imagem para trocar a foto do comandante.</p>${btn('add','Adicionar deck','','hot')}
+ ${all().map(d=>`<div class="dk"><button data-a="foto" data-d="${d.id}" aria-label="Trocar foto de ${esc(d.n)}" style="padding:0;background:none">${pic(d)}</button><div><b>${esc(d.n)}</b><br><span class="soft">${esc(info(d))}</span></div>${d.own?btn('deld','Excluir',`data-d="${d.id}"`):''}</div>`).join('')}</div>`}
 let nc='';
-function sAdd(id){return `<div class="sh">${head('Novo deck')}<label>Comandante<input type="text" id="dn" maxlength="40"></label><label>Tema<input type="text" id="dt" maxlength="50"></label><div><p class="soft">Cores</p><div class="row">${[...'WUBRG'].map(c=>`<button data-a="nc" data-v="${c}" aria-pressed="${nc.includes(c)}" aria-label="${COR[c]}">${gl(c)}</button>`).join('')}</div></div>${btn('saved','Salvar deck',`data-p="${id}"`,'hot big')}</div>`}
-function sPick(id){const p=S.players.find(x=>x.id===id);return `<div class="sh">${head('Comandante de '+esc(p.name))}${pool(p).map(d=>`<div class="dk">${pic(d)}<div><b>${esc(d.n)}</b><br><span class="soft">${esc(d.t)}</span></div>${btn('pickd','Usar',`data-p="${id}" data-d="${d.id}"`)}</div>`).join('')}</div>`}
+function sAdd(){return `<div class="sh">${head('Novo deck')}<label>Comandante<input type="text" id="dn" maxlength="40"></label><label>Tema<input type="text" id="dt" maxlength="50"></label><label>Dono<select id="do"><option value="">Da mesa</option>${S.players.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><div><p class="soft">Cores</p><div class="row">${[...'WUBRG'].map(c=>`<button data-a="nc" data-v="${c}" aria-pressed="${nc.includes(c)}" aria-label="${COR[c]}">${gl(c)}</button>`).join('')}</div></div>${btn('saved','Salvar deck','','hot big')}</div>`}
+function sPick(id){const p=S.players.find(x=>x.id===id);return `<div class="sh">${head('Comandante de '+esc(p.name))}${all().map(d=>{const q=S.players.find(x=>x.on&&x.id!==id&&S.draw[x.id]===d.id);return `<div class="dk">${pic(d)}<div><b>${esc(d.n)}</b><br><span class="soft">${esc(info(d))}</span></div>${btn('pickd',q?`Trocar com ${esc(q.name)}`:'Usar',`data-p="${id}" data-d="${d.id}"`)}</div>`}).join('')}</div>`}
 function sPly(id){const g=S.game,p=g.ps.find(x=>x.id===id),d=deck(p.deck),cr=S.photos[d.id]?[]:CARDS[d.id]||[];
  return `<div class="hero" style="display:grid">${pic(d)}</div><div class="sh">${head(esc(d.n))}<p><b>${esc(p.name)}</b> <span class="soft">${esc(d.t)}</span></p>
  ${p.mis?`<div class="sum">${p.mok?`Missão cumprida: ${p.mis}`:showMis?`${p.mis}<div class="row" style="margin-top:10px">${btn('mok','Cumpri, +5 de vida',`data-p="${id}"`,'hot')}${btn('mhide','Esconder',`data-p="${id}"`)}</div>`:`${btn('mshow','Ver missão secreta',`data-p="${id}"`)}`}</div>`:''}
@@ -197,14 +198,14 @@ function sLog(){return `<div class="sh">${head('Histórico')}<div class="log">${
 function sWin(){const w=alive(S.game)[0],d=w&&deck(w.deck);return w?`<div class="hero pop" style="display:grid;height:300px">${pic(d)}</div><div class="sh"><h2>${esc(w.name)} venceu com ${esc(d.n)}</h2><p>Terminou com ${w.life} de vida na rodada ${S.game.round}.</p>${btn('won','Salvar vitória e sortear de novo','','hot big')}<div class="row">${btn('undo','Desfazer')}${btn('keep','Continuar jogando')}</div></div>`:`<div class="sh"><h2>Empate</h2><p>Ninguém sobrou de pé.</p><div class="row">${btn('quit','Encerrar','','hot')}${btn('undo','Desfazer')}</div></div>`}
 
 /* ---------- sorteio ---------- */
-function one(p,not=[]){const l=live(p);let c=l.filter(d=>!not.includes(d.id)&&!S.recent.includes(d.id));if(!c.length)c=l.filter(d=>!not.includes(d.id));return rnd(c.length?c:l).id}
+function one(outros,antes){const l=live().filter(d=>!outros.includes(d.id)),novo=l.filter(d=>d.id!==antes),c=novo.filter(d=>!S.recent.includes(d.id));return rnd(c.length?c:novo.length?novo:l)?.id||antes}
 function roll(ids){
  const ps=S.players.filter(p=>p.on),was={...S.draw};
  ids.forEach(id=>delete S.draw[id]);
- ids.forEach(id=>{const p=ps.find(x=>x.id===id);S.draw[id]=one(p,[...ps.filter(q=>q.id!==id).map(q=>S.draw[q.id]),was[id]])});
+ ids.forEach(id=>{S.draw[id]=one(ps.filter(q=>q.id!==id).map(q=>S.draw[q.id]),was[id])});
  S.view='sorteio';
  if(matchMedia('(prefers-reduced-motion:reduce)').matches){render();return}
- let k=0;const step=()=>{if(S.view!=='sorteio'){rolling=null;return}if(k++<11){rolling={};ids.forEach(id=>rolling[id]=rnd(live(ps.find(p=>p.id===id))).id);render();setTimeout(step,60+k*14)}else{rolling=null;render()}};step();
+ let k=0;const step=()=>{if(S.view!=='sorteio'){rolling=null;return}if(k++<11){rolling={};ids.forEach(id=>rolling[id]=rnd(live()).id);render();setTimeout(step,60+k*14)}else{rolling=null;render()}};step();
 }
 function start(){
  const ps=S.players.filter(p=>p.on),m=shuffle(MIS);undo=[];pend={};
@@ -218,18 +219,19 @@ function start(){
 let fotoId=null;
 const A={
  x:close,on:b=>{const p=pl(b);p.on=!p.on;if(p.on&&S.players.filter(q=>q.on).length>6)p.on=false;render()},
- addp:()=>{const id=uid();S.players.push({id,name:'Jogador '+(S.players.length+1),on:S.players.filter(q=>q.on).length<6,from:''});render();const i=document.getElementById('n-'+id);i.focus();i.select()},
+ addp:()=>{const id=uid();S.players.push({id,name:'Jogador '+(S.players.length+1),on:S.players.filter(q=>q.on).length<6});render();const i=document.getElementById('n-'+id);i.focus();i.select()},
  delp:b=>{S.players=S.players.filter(p=>p.id!==b.dataset.p);close();render()},
- decks:b=>open('decks',b.dataset.p),from:b=>{pl(b).from=b.dataset.v;render();open('decks',b.dataset.p)},
- off:b=>{const d=b.dataset.d;S.off[d]?delete S.off[d]:S.off[d]=1;render();open('decks',b.dataset.p)},
- add:b=>{nc='';open('add',b.dataset.p)},nc:b=>{const v=b.dataset.v;nc=nc.includes(v)?nc.replace(v,''):nc+v;b.setAttribute('aria-pressed',nc.includes(v))},
- saved:b=>{const n=$('#dn').value.trim();if(!n)return $('#dn').focus();S.decks.push({id:'x'+uid(),o:b.dataset.p,n,t:$('#dt').value.trim(),c:nc||'C',own:1});render();open('decks',b.dataset.p)},
- deld:b=>{const id=b.dataset.d;S.decks=S.decks.filter(d=>d.id!==id);delete S.photos[id];render();open('decks',b.dataset.p)},
+ decks:()=>open('decks'),
+ grp:b=>{const l=all().filter(d=>dono(d)===b.dataset.v),tira=l.some(d=>!S.off[d.id]);l.forEach(d=>{tira?S.off[d.id]=1:delete S.off[d.id]});render()},todos:()=>{S.off={};render()},
+ off:b=>{const d=b.dataset.d;S.off[d]?delete S.off[d]:S.off[d]=1;render()},
+ add:()=>{nc='';open('add')},nc:b=>{const v=b.dataset.v;nc=nc.includes(v)?nc.replace(v,''):nc+v;b.setAttribute('aria-pressed',nc.includes(v))},
+ saved:b=>{const n=$('#dn').value.trim();if(!n)return $('#dn').focus();S.decks.push({id:'x'+uid(),o:$('#do').value,n,t:$('#dt').value.trim(),c:nc||'C',own:1});render();open('decks')},
+ deld:b=>{const id=b.dataset.d;S.decks=S.decks.filter(d=>d.id!==id);delete S.photos[id];render();open('decks')},
  foto:b=>{fotoId=b.dataset.d;foto.value='';foto.click()},
  life:b=>{S.cfg.life=+b.dataset.v;render()},every:b=>{S.cfg.every=+b.dataset.v;render()},mis:b=>{S.cfg.mis=!!+b.dataset.v;render()},
  ev:b=>{const v=b.dataset.v;S.cfg.ev[v]?delete S.cfg.ev[v]:S.cfg.ev[v]=1;render();$('#evs').open=true},
  sortear:()=>roll(S.players.filter(p=>p.on).map(p=>p.id)),again:b=>roll([b.dataset.p]),pick:b=>open('pick',b.dataset.p),
- pickd:b=>{S.draw[b.dataset.p]=b.dataset.d;close();render()},
+ pickd:b=>{const id=b.dataset.p,d=b.dataset.d,q=S.players.find(x=>x.on&&x.id!==id&&S.draw[x.id]===d);if(q)S.draw[q.id]=S.draw[id];S.draw[id]=d;close();render()},
  mesa:()=>{flushAll();close();S.view='mesa';render()},volta:()=>{S.view='jogo';render();if(S.game.offer)open('offer')},start,
  chg:b=>{const id=b.dataset.p;pend[id]=(pend[id]||0)+ +b.dataset.v;clearTimeout(tm[id]);tm[id]=setTimeout(flush,1200,id);paint()},
  pass,undo:()=>{if(Object.keys(pend).length){Object.keys(pend).forEach(k=>{clearTimeout(tm[k]);delete pend[k]});paint();return}if(undo.length){S.game=JSON.parse(undo.pop());close();render();if(S.game.offer)open('offer')}},
@@ -262,7 +264,9 @@ dlg.addEventListener('close',()=>{const k=sheet?.[0];sheet=null;showMis=false;if
 A.x=()=>{const k=sheet?.[0];close();if(k==='ply')after()};
 foto.addEventListener('change',()=>{const f=foto.files[0];if(!f||!fotoId)return;const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const k=Math.min(1,640/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const old=S.photos[fotoId];S.photos[fotoId]=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);const s=sheet;if(!save()){old?S.photos[fotoId]=old:delete S.photos[fotoId];save()}render();if(s)open(...s)};im.src=u});
-function boot(d){try{const o=d?.S||JSON.parse(localStorage.getItem(KEY));if(o?.players)S={...S,...o,cfg:{...S.cfg,...o.cfg}}}catch{}
+function boot(d){try{const o=d?.S||JSON.parse(localStorage.getItem(KEY));if(o?.players){S={...S,...o,cfg:{...S.cfg,...o.cfg}};
+  /* versão 1 não tinha o Alisson */
+  if(!o.v){S.v=2;if(!S.players.some(p=>p.name.trim().toLowerCase()==='alisson'))S.players.push({id:'alisson',name:'Alisson',on:S.players.filter(p=>p.on).length<6})}}}catch{}
  render();if(S.view==='jogo'&&S.game?.offer)open('offer')}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
