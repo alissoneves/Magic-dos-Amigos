@@ -103,3 +103,4 @@ dialog::backdrop{background:#031415d9}
 .g.W{background:#fffbd5}.g.U{background:#aae0fa}.g.B{background:#cbc2bf}.g.R{background:#f9aa8f}.g.G{background:#9bd3ae}.g.C{background:#ccc2c0}
 .g.W,.g.U,.g.B,.g.R,.g.G,.g.C{color:#0d0f0f}
 .evhero .g{width:160px;height:160px;box-shadow:-4px 7px 0 #0006}.evhero .g svg{width:76%;height:76%}
+.tile span b{display:inline-block;color:var(--hot)}
