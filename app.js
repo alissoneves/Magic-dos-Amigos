@@ -4,14 +4,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=a=>a[Math.floor(Math.random()*a.length)],uid=()=>Math.random().toString(36).slice(2,9);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const COR={W:'branca',U:'azul',B:'preta',R:'vermelha',G:'verde',C:'incolor'};
-const PATH={
-W:'<circle cx="16" cy="16" r="7"/><path d="M16 0l3 7h-6zM16 32l3-7h-6zM0 16l7-3v6zM32 16l-7-3v6zM4.700 4.700l7 2.800-4.200 4.200zM27.300 27.300l-7-2.800 4.200-4.200zM27.300 4.700l-2.800 7-4.200-4.200zM4.700 27.300l2.800-7 4.200 4.200z"/>',
-U:'<path d="M16 1c3 7 10 12 10 20a10 10 0 0 1-20 0C6 13 13 8 16 1z"/>',
-B:'<path fill-rule="evenodd" d="M16 2C8 2 3 7 3 14c0 5 3 7 5 9v6h4v-4h2v4h4v-4h2v4h4v-6c2-2 5-4 5-9 0-7-5-12-13-12zM10 12a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zm12 0a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/>',
-R:'<path d="M18 0c1 7 9 10 9 20 0 7-5 12-11 12S5 27 5 20c0-5 3-7 4-12 2 2 3 4 3 6 4-3 6-8 6-14z"/>',
-G:'<path d="M16 1a8 8 0 0 1 8 7 7 7 0 0 1 1 13.500c-2 .8-5 .5-7-.5v7l4 3H10l4-3v-7c-2 1-5 1.300-7 .5A7 7 0 0 1 8 8a8 8 0 0 1 8-7z"/>',
-C:'<path d="M16 1l9 15-9 15-9-15z"/>'};
-const svg=c=>`<svg viewBox="0 0 32 32" aria-hidden="true">${PATH[c]}</svg>`;
+const svg=c=>`<svg viewBox="0 0 32 32" aria-hidden="true">${SIMBOLOS[c]}</svg>`;
 const gl=c=>`<span class="g ${c}" role="img" aria-label="${COR[c]}">${svg(c)}</span>`;
 
 /* i: imediato. gain/loss recebem o valor e devolvem o novo. */
@@ -196,7 +189,7 @@ function sDano(){const g=S.game,t=g.ps.find(p=>p.id===D.t),r=hits();
  <div class="row"><button data-a="dt" data-v="cmd" aria-pressed="${D.cmd}">É o comandante</button><button data-a="dt" data-v="link" aria-pressed="${D.link}">Lifelink</button><button data-a="dt" data-v="all" aria-pressed="${D.all}">Todos os oponentes</button></div>
  <div class="sum">${r.h.map(x=>`${esc(x.p.name)} perde ${x.v}`).join('<br>')}${r.heal?`<br>${esc(r.src.name)} ${r.heal>0?'ganha':'perde'} ${Math.abs(r.heal)}`:''}${why.length?`<br><span class="soft" style="font-size:15px">Valendo: ${why.join(', ')}</span>`:''}</div>
  ${btn('dok','Aplicar dano',D.n?'':'disabled','hot big')}</div>`}
-function evc(o,foot,extra=''){const e=E(o.id),c=o.c||e.g;return `<div class="${c} pop"><div class="evhero">${svg(c)}</div></div><div class="sh"><h2>${ename(o)}</h2><p style="font-size:20px">${esc(etxt(o))}</p><p class="soft">${extra||(e.i?'Acontece agora.':`Dura ${plural(e.d,'rodada','rodadas')}.`)}${e.cor?' Registre pelo botão Dano para somar sozinho.':''}</p>${foot}</div>`}
+function evc(o,foot,extra=''){const e=E(o.id),c=o.c||e.g;return `<div class="${c} pop"><div class="evhero">${gl(c)}</div></div><div class="sh"><h2>${ename(o)}</h2><p style="font-size:20px">${esc(etxt(o))}</p><p class="soft">${extra||(e.i?'Acontece agora.':`Dura ${plural(e.d,'rodada','rodadas')}.`)}${e.cor?' Registre pelo botão Dano para somar sozinho.':''}</p>${foot}</div>`}
 function sOffer(){const o=S.game.offer;return (o.who?`<div class="sh"><h2>${esc(o.who)} escolhe do além</h2><p>Quem já saiu decide qual evento cai sobre os vivos.</p></div>`:'')+o.l.map((e,i)=>evc(e,btn('acc',o.who?'Escolher este':'Valendo',`data-v="${i}"`,'hot big'))).join('')}
 function sSee(i){const o=S.game.act[i];return evc(o,`<div class="row">${btn('x','Fechar','','hot')}${btn('rmev','Encerrar evento',`data-v="${i}"`)}</div>`,plural(o.left,'rodada restante','rodadas restantes')+'.')}
 function sMenu(){return `<div class="sh">${head('Partida')}${btn('pull','Puxar evento agora','','hot big')}${btn('log','Ver histórico')}${btn('first','Sortear quem começa')}${btn('full','Tela cheia')}${btn('mesa','Ir para a preparação')}${btn('quit','Encerrar sem vencedor')}</div>`}

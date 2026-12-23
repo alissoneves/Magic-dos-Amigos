@@ -85,7 +85,7 @@ dialog::backdrop{background:#031415d9}
 .hero{height:230px}.hero .pic{height:100%}
 .evhero{display:grid;place-items:center;height:210px}.evhero svg{height:150px;fill:currentColor}
 .ln{display:grid;grid-template-columns:1fr 44px 44px 44px;gap:6px;align-items:center;text-align:center}
-.ln>:first-child{text-align:left}.ln b{font:700 26px/1 "Grenze",serif}
+.ln>span:first-child{text-align:left}.ln b{font:700 26px/1 "Grenze",serif}
 .ln button{padding:0}
 .sum{background:var(--deep);border-radius:10px;padding:12px 14px;font-size:19px;font-weight:700}
 .dk{display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:center}
@@ -94,3 +94,8 @@ dialog::backdrop{background:#031415d9}
 .log{display:grid;gap:6px;max-height:50vh;overflow:auto}
 @media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.94)}}}
 .ln button{white-space:nowrap}.bar button:not(.big){flex:none}
+/* moedas de mana, nas cores impressas nas cartas */
+.g{color:#0d0f0f;box-shadow:-1px 2px 0 #0006}
+.g.W{background:#fffbd5}.g.U{background:#aae0fa}.g.B{background:#cbc2bf}.g.R{background:#f9aa8f}.g.G{background:#9bd3ae}.g.C{background:#ccc2c0}
+.g.W,.g.U,.g.B,.g.R,.g.G,.g.C{color:#0d0f0f}
+.evhero .g{width:160px;height:160px;box-shadow:-4px 7px 0 #0006}.evhero .g svg{width:76%;height:76%}
