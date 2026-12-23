@@ -113,3 +113,33 @@ dialog::backdrop{background:#031415d9}
 .mev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 24px}
 .mev>div{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}.mev .g{width:40px;height:40px}
 @media(max-width:600px){.man dl{grid-template-columns:1fr;gap:2px}.man dd{margin-bottom:12px}}
+/* evento ativo */
+.evb{display:flex;gap:10px;align-items:center;min-height:56px;padding:6px 12px;border-radius:0;background:var(--deep);text-align:left;font-weight:500;line-height:1.15;width:100%}
+.evb .g{width:36px;height:36px}.evb .n{flex:1;font-size:15px}.evb .n b{font:700 19px/1 "Grenze",serif}
+.pip{display:flex;gap:4px;flex:none}.pip i{width:10px;height:18px;border-radius:3px;background:var(--lift)}.pip i.on{background:var(--hot)}
+.game{position:relative}
+.game.fogo::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 50%,#ff2a0008 35%,#ff1e0052 100%)}
+.game.fogo .evb,.game.fogo .foot{background:#5c1408;position:relative;z-index:4}.game.fogo .foot button:not(.hot){background:#8a2413}.game.fogo .evb .soft{color:#ffd3c4}
+.art>:first-child{transition:filter .6s}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#aviso{position:fixed;left:50%;top:70px;z-index:5;transform:translate(-50%,-160px);background:var(--ink);color:var(--deep);font-weight:800;font-size:18px;padding:12px 18px;border-radius:10px;width:max-content;max-width:calc(100vw - 32px);text-align:center;transition:transform .35s;visibility:hidden}
+#aviso.on{transform:translate(-50%,0);visibility:visible}
+/* sorteio do evento */
+dialog.full{width:100vw;height:100%;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--deep)}
+.gira{min-height:100%;display:grid;align-content:center;gap:22px;text-align:center;cursor:pointer}
+.gira h2{font-size:44px;padding:0 16px}
+.jan{overflow:hidden;padding:14px 0;position:relative}
+.jan::before,.jan::after{content:"";position:absolute;left:50%;z-index:1;border:14px solid transparent;margin-left:-14px}
+.jan::before{top:0;border-top-color:var(--hot)}.jan::after{bottom:0;border-bottom-color:var(--hot)}
+.fita{display:flex;gap:12px;width:max-content;will-change:transform;position:relative}
+.cx{width:168px;height:226px;border-radius:14px;padding:16px 12px;display:grid;justify-items:center;align-content:space-evenly;transition:transform .35s}
+.cx .g{width:104px;height:104px}.cx b{font:700 24px/1 "Grenze",serif}
+.cx.ok{transform:scale(1.1);box-shadow:0 0 0 5px var(--hot)}
+.fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.res{position:relative;z-index:1;min-height:100%;display:grid;align-content:center;justify-items:center;gap:16px;padding:16px}
+dialog.full:has(.res.fogo){background:#5c1408}
+.carta{width:min(440px,100%);background:var(--bg);border-radius:16px;overflow:hidden;position:relative;box-shadow:0 0 0 4px var(--deep)}
+.alem{width:min(440px,100%)}
+@media(prefers-reduced-motion:no-preference){.carta{animation:vira .55s cubic-bezier(.2,.9,.3,1.25)}@keyframes vira{from{transform:perspective(900px) rotateY(88deg) scale(.8)}}
+.game.fogo::after{animation:brasa 2.6s ease-in-out infinite alternate}@keyframes brasa{from{opacity:.65}}}
+@media(prefers-reduced-motion:reduce){#aviso,.art>:first-child{transition:none}}
