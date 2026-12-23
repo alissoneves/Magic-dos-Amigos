@@ -7,12 +7,12 @@ const COR={W:'branca',U:'azul',B:'preta',R:'vermelha',G:'verde',C:'incolor'};
 const svg=c=>`<svg viewBox="0 0 32 32" aria-hidden="true">${SIMBOLOS[c]}</svg>`;
 const gl=c=>`<span class="g ${c}" role="img" aria-label="${COR[c]}">${svg(c)}</span>`;
 
-const EV=EVENTOS,MIS=MISSOES;
+const EV=EVENTOS;
 const E=id=>EV.find(e=>e.id===id);
 
 const KEY='mesa-commander-1';
-let S={v:2,view:'mesa',players:[...Object.keys(DECKS),'Alisson'].map(n=>({id:n.toLowerCase(),name:n,on:true})),decks:[],off:{},photos:{},cfg:{life:40,every:2,mis:true,ev:{}},recent:[],wins:[],draw:{},game:null};
-let pend={},tm={},undo=[],D=null,rolling=null,sheet=null,showMis=false;
+let S={v:2,view:'mesa',players:[...Object.keys(DECKS),'Alisson'].map(n=>({id:n.toLowerCase(),name:n,on:true})),decks:[],off:{},photos:{},cfg:{life:40,every:2,ev:{}},recent:[],wins:[],draw:{},game:null};
+let pend={},tm={},undo=[],D=null,rolling=null,sheet=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}}
 const base=Object.entries(DECKS).flatMap(([o,l])=>l.map(([id,n,t,cards,c])=>({id,o,n,t,cards,c})));
 const all=()=>[...base,...S.decks],deck=id=>all().find(d=>d.id===id)||{id:'?',n:'Sem comandante',t:'',c:'C'};
@@ -56,7 +56,6 @@ function vMesa(){
  <section style="display:grid;gap:18px"><h2>Regras da partida</h2>
  <div><p class="soft">Vida inicial</p><div class="row">${opt('life',S.cfg.life,[[20,'20'],[30,'30'],[40,'40'],[60,'60']])}</div></div>
  <div><p class="soft">Puxar um evento</p><div class="row">${opt('every',S.cfg.every,[[1,'Toda rodada'],[2,'A cada 2'],[3,'A cada 3'],[0,'Só quando eu pedir']])}</div></div>
- <div><p class="soft">Missão secreta, que vale 5 de vida</p><div class="row">${opt('mis',S.cfg.mis?1:0,[[1,'Com missões'],[0,'Sem missões']])}</div></div>
  <details id="evs"><summary><span>Baralho de eventos</span><span class="soft">${act} de ${EV.length}</span></summary>${EV.map(e=>`<div class="ev">${gl(e.g)}<div><b>${e.n}</b><br><span class="soft">${edesc(e)} ${e.i?'Imediato.':`Dura ${plural(e.d,'rodada','rodadas')}.`}</span></div><button data-a="ev" data-v="${e.id}" aria-pressed="${!S.cfg.ev[e.id]}">${S.cfg.ev[e.id]?'Fora':'Dentro'}</button></div>`).join('')}</details></section>
  ${S.wins.length?`<section><h2>Últimas vitórias</h2><div style="margin-top:10px">${S.wins.slice(-6).reverse().map(w=>`<p>${esc(w.p)} com ${esc(w.d)} <span class="soft">em ${esc(w.dt)}</span></p>`).join('')}</div></section>`:''}
  </div><div class="bar"><div>${S.game?btn('volta','Voltar à partida'):''}${btn('sortear','Sortear comandantes','','hot big')}</div></div>`;
@@ -69,18 +68,18 @@ function vDraw(){
 const edesc=e=>e.t.replace('{c}','sorteada').replace('{p}',e.dois?'Dois jogadores sorteados':'Um jogador').replace(' e {q}','').replace('Um jogador está na frente e','Quem tem mais vida').replace('Um jogador tem menos vida na mesa e','Quem tem menos vida');
 function vManual(){
  const conta=e=>e.gain||e.loss||e.pacto||e.go,lst=l=>`<div class="mev">${l.map(e=>`<div>${gl(e.g)}<p><b>${e.n}</b> <span class="soft">${e.i?'na hora':plural(e.d,'rodada','rodadas')}</span><br>${edesc(e)}</p></div>`).join('')}</div>`;
- const sec=[['jogar','Começar'],['tela','Contador'],['dano','Dano'],['eventos','Eventos'],['missoes','Desafios'],['fim','Eliminação e vitória'],['duvidas','Dúvidas']];
+ const sec=[['jogar','Começar'],['tela','Contador'],['dano','Dano'],['eventos','Eventos'],['fim','Eliminação e vitória'],['duvidas','Dúvidas']];
  return `<div class="wrap man"><h1>Manual da mesa</h1><p style="margin-top:8px">Um celular no meio da mesa conta a vida de todo mundo, sorteia os comandantes e muda as regras durante a partida.</p>
  <nav class="acts" style="padding-inline:0">${sec.map(([v,t])=>btn('ir',t,`data-v="${v}"`)).join('')}</nav>
  <section id="jogar"><h2>Comece uma partida</h2><ol>
  <li><b>Marque quem joga.</b> De 2 a 6 pessoas como “Vai jogar”. Toque no nome para mudar.</li>
  <li><b>Confira o pool.</b> Todos os decks já estão no sorteio. Toque em um deck só para tirá-lo, ou tire todos os de quem faltou.</li>
- <li><b>Escolha as regras.</b> Vida inicial, frequência dos eventos, missões e quais eventos podem sair.</li>
+ <li><b>Escolha as regras.</b> Vida inicial, frequência dos eventos e quais eventos podem sair.</li>
  <li><b>Sorteie os comandantes.</b> Qualquer um pode tirar qualquer deck, sem repetir na mesa. O app evita os usados há pouco tempo. Dá para sortear outro, escolher ou trocar com alguém.</li>
  <li><b>Comece.</b> O app sorteia quem joga primeiro.</li></ol></section>
  <section id="tela"><h2>Conte a vida</h2><dl>
  <dt>− e +</dt><dd>Mudam 1 ponto. Embaixo, −5 e +5. Os toques seguidos viram uma mudança só, e o app aplica os eventos ativos no total.</dd>
- <dt>Foto do comandante</dt><dd>Abre a missão secreta, o dano de comandante recebido, o veneno e o botão de virar o painel para quem senta do outro lado.</dd>
+ <dt>Foto do comandante</dt><dd>Abre o dano de comandante recebido, o veneno e o botão de virar o painel para quem senta do outro lado.</dd>
  <dt>Contorno laranja</dt><dd>Mostra de quem é a vez.</dd>
  <dt>Passar turno</dt><dd>Vai para o próximo jogador vivo. Quando todos jogam, a rodada vira.</dd>
  <dt>Barra do topo</dt><dd>Mostra os eventos ativos e quantas rodadas faltam. Toque para ler ou encerrar um deles.</dd>
@@ -93,13 +92,12 @@ function vManual(){
  <p class="sum">Use o botão Dano quando houver evento de cor, Cabeça a prêmio ou Pacto de sangue. Os botões − e −5 não sabem quem atacou, então não contam esses três.</p></section>
  <section id="eventos"><h2>Eventos</h2><p>São ${EV.length}. No padrão, sai um a cada duas rodadas: na 3, na 5, na 7. Nenhum repete até o baralho acabar, a não ser que os outros estejam desligados ou ativos.</p>
  <h3>O app faz a conta</h3>${lst(EV.filter(conta))}<h3>Vocês aplicam na mesa</h3>${lst(EV.filter(e=>!conta(e)))}</section>
- <section id="missoes"><h2>Desafios secretos</h2><p>Cada jogador recebe um no começo. Toque na sua foto e em “Ver missão secreta” sem ninguém olhar. Cumpriu? Mostre para a mesa, toque em “Cumpri” e ganhe 5 de vida. Vale uma vez por partida.</p><ul>${MIS.map(m=>`<li>${m}</li>`).join('')}</ul></section>
  <section id="fim"><h2>Eliminação e vitória</h2><p>Sai do jogo quem chega a 0 de vida, 10 de veneno ou 21 de dano de um mesmo comandante.</p>
  <p><b>Vingança do além.</b> Quando já há alguém eliminado, o próximo evento vem em dupla. Um dos eliminados, sorteado, escolhe qual cai sobre os vivos.</p>
  <p>O último de pé vence. Ao salvar, a vitória entra no placar com o nome do comandante e o app já sorteia a próxima.</p></section>
  <section id="duvidas"><h2>Dúvidas da mesa</h2><dl>
  <dt>Dois eventos ao mesmo tempo?</dt><dd>Os dois valem, na ordem em que saíram.</dd>
- <dt>Seca e Maré de vida mexem em tudo?</dt><dd>Não. A recompensa da missão, o Segundo fôlego, a Tempestade e os ajustes na tela do comandante entram sem bônus nem redução.</dd>
+ <dt>Seca e Maré de vida mexem em tudo?</dt><dd>Não. O Segundo fôlego, a Tempestade e os ajustes na tela do comandante entram sem bônus nem redução.</dd>
  <dt>O prêmio muda de cabeça?</dt><dd>Não. Fica com quem estava na frente quando o evento saiu.</dd>
  <dt>Posso criar decks?</dt><dd>Sim, em Editar decks. Lá também se troca a foto de qualquer comandante.</dd>
  <dt>Meus amigos veem a mesma partida?</dt><dd>Não. Cada aparelho guarda seus nomes, placar e partida. Usem um só na mesa.</dd></dl></section>
@@ -183,7 +181,7 @@ function hits(){
 /* ---------- janelas ---------- */
 function open(k,a){sheet=[k,a];const f={decks:sDecks,pick:sPick,add:sAdd,ply:sPly,dano:sDano,offer:sOffer,see:sSee,menu:sMenu,log:sLog,win:sWin,falta:sFalta}[k];
  const y=dlg.open?dlg.scrollTop:0;dlg.innerHTML=f(a);if(!dlg.open){dlg.showModal();dlg.scrollTop=0}else dlg.scrollTop=y}
-const close=()=>{sheet=null;showMis=false;if(dlg.open)dlg.close()};
+const close=()=>{sheet=null;if(dlg.open)dlg.close()};
 const head=t=>`<div class="top"><h2>${t}</h2>${btn('x','Fechar')}</div>`;
 function sDecks(){return `<div class="sh">${head('Decks do pool')}
  <p class="soft">Toque na imagem para trocar a foto do comandante.</p>${btn('add','Adicionar deck','','hot')}
@@ -195,7 +193,6 @@ function sAdd(){return `<div class="sh">${head('Novo deck')}<label>Comandante<in
 function sPick(id){const p=S.players.find(x=>x.id===id);return `<div class="sh">${head('Comandante de '+esc(p.name))}${all().map(d=>{const q=S.players.find(x=>x.on&&x.id!==id&&S.draw[x.id]===d.id);return `<div class="dk">${pic(d)}<div><b>${esc(d.n)}</b><br><span class="soft">${esc(info(d))}</span></div>${btn('pickd',q?`Trocar com ${esc(q.name)}`:'Usar',`data-p="${id}" data-d="${d.id}"`)}</div>`}).join('')}</div>`}
 function sPly(id){const g=S.game,p=g.ps.find(x=>x.id===id),d=deck(p.deck),cr=S.photos[d.id]?[]:CARDS[d.id]||[];
  return `<div class="hero" style="display:grid">${pic(d)}</div><div class="sh">${head(esc(d.n))}<p><b>${esc(p.name)}</b> <span class="soft">${esc(d.t)}</span></p>
- ${p.mis?`<div class="sum">${p.mok?`Missão cumprida: ${p.mis}`:showMis?`${p.mis}<div class="row" style="margin-top:10px">${btn('mok','Cumpri, +5 de vida',`data-p="${id}"`,'hot')}${btn('mhide','Esconder',`data-p="${id}"`)}</div>`:`${btn('mshow','Ver missão secreta',`data-p="${id}"`)}`}</div>`:''}
  <div><p class="soft">Dano de comandante recebido, 21 elimina</p>${g.ps.filter(q=>q.id!==id).map(q=>`<div class="ln"><span>${esc(deck(q.deck).n)}, ${esc(q.name)}</span>${btn('cmd','−',`data-p="${id}" data-q="${q.id}" data-v="-1" aria-label="Menos"`)}<b>${p.cmd[q.id]||0}</b>${btn('cmd','+',`data-p="${id}" data-q="${q.id}" data-v="1" aria-label="Mais"`)}</div>`).join('')}<p class="soft">Ajustar aqui também muda a vida.</p></div>
  <div class="ln"><span>Veneno, 10 elimina</span>${btn('psn','−',`data-p="${id}" data-v="-1" aria-label="Menos"`)}<b>${p.psn}</b>${btn('psn','+',`data-p="${id}" data-v="1" aria-label="Mais"`)}</div>
  ${btn('flip','Virar painel para o outro lado',`data-p="${id}"`)}
@@ -229,8 +226,8 @@ function roll(ids){
 }
 function start(){
  const ps=S.players.filter(p=>p.on);if(ps.length<2||ps.some(p=>!S.draw[p.id])){S.view='mesa';render();return A.sortear()}
- const m=shuffle(MIS);undo=[];pend={};
- S.game={round:1,turn:Math.floor(Math.random()*ps.length),act:[],offer:null,log:[],pile:shuffle(EV.map(e=>e.id)),ps:ps.map((p,i)=>({id:p.id,name:p.name,deck:S.draw[p.id],life:S.cfg.life,psn:0,cmd:{},flip:false,mis:S.cfg.mis?m[i%m.length]:''}))};
+ undo=[];pend={};
+ S.game={round:1,turn:Math.floor(Math.random()*ps.length),act:[],offer:null,log:[],pile:shuffle(EV.map(e=>e.id)),ps:ps.map(p=>({id:p.id,name:p.name,deck:S.draw[p.id],life:S.cfg.life,psn:0,cmd:{},flip:false}))};
  /* quem começa vira o primeiro da ordem, para a rodada fechar certo */
  const g=S.game;g.ps=[...g.ps.slice(g.turn),...g.ps.slice(0,g.turn)];g.turn=0;log(`${g.ps[0].name} começa`);
  S.recent=[...ps.map(p=>S.draw[p.id]),...S.recent].slice(0,ps.length*2);S.view='jogo';render();navigator.wakeLock?.request('screen').catch(()=>{});
@@ -249,7 +246,7 @@ const A={
  saved:b=>{const n=$('#dn').value.trim();if(!n)return $('#dn').focus();S.decks.push({id:'x'+uid(),o:$('#do').value,n,t:$('#dt').value.trim(),c:nc||'C',own:1});render();open('decks')},
  deld:b=>{const id=b.dataset.d;S.decks=S.decks.filter(d=>d.id!==id);delete S.photos[id];render();open('decks')},
  foto:b=>{fotoId=b.dataset.d;foto.value='';foto.click()},
- life:b=>{S.cfg.life=+b.dataset.v;render()},every:b=>{S.cfg.every=+b.dataset.v;render()},mis:b=>{S.cfg.mis=!!+b.dataset.v;render()},
+ life:b=>{S.cfg.life=+b.dataset.v;render()},every:b=>{S.cfg.every=+b.dataset.v;render()},
  ev:b=>{const v=b.dataset.v;S.cfg.ev[v]?delete S.cfg.ev[v]:S.cfg.ev[v]=1;render();$('#evs').open=true},
  sortear:()=>{const on=S.players.filter(p=>p.on);if(on.length<2)return open('falta','j');if(live().length<on.length)return open('falta','d');roll(on.map(p=>p.id))},
  todosja:()=>{S.off={};close();A.sortear()},again:b=>roll([b.dataset.p]),pick:b=>open('pick',b.dataset.p),
@@ -267,8 +264,6 @@ const A={
  cmd:b=>{const p=gp(b.dataset.p),q=b.dataset.q,v=+b.dataset.v,c=p.cmd[q]||0;if(c+v<0)return;mark();p.cmd[q]=c+v;p.life-=v;paint();save();open('ply',p.id)},
  psn:b=>{const p=gp(b.dataset.p),v=+b.dataset.v;if(p.psn+v<0)return;mark();p.psn+=v;paint();save();open('ply',p.id)},
  flip:b=>{const p=gp(b.dataset.p);p.flip=!p.flip;close();render()},
- mshow:b=>{showMis=true;open('ply',b.dataset.p)},mhide:b=>{showMis=false;open('ply',b.dataset.p)},
- mok:b=>{const p=gp(b.dataset.p);mark();p.mok=true;p.life+=5;log(`${p.name} cumpriu a missão: ${p.mis}`);close();after()},
  acc:b=>accept(+b.dataset.v),see:b=>open('see',+b.dataset.v),rmev:b=>{mark();S.game.act.splice(+b.dataset.v,1);close();render()},
  menu:()=>{flushAll();if(!dlg.open)open('menu')},log:()=>open('log'),
  pull:b=>{mark();if(pull()){save();open('offer')}else{undo.pop();b.textContent='Nenhum evento disponível';b.disabled=true}},
@@ -282,7 +277,7 @@ const pl=b=>S.players.find(p=>p.id===b.dataset.p),gp=id=>S.game.ps.find(p=>p.id=
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
 document.addEventListener('input',e=>{const id=e.target.dataset?.name;if(id){S.players.find(p=>p.id===id).name=e.target.value.trim()||'Jogador';save()}});
 dlg.addEventListener('cancel',e=>{if(sheet?.[0]==='offer'||sheet?.[0]==='win')e.preventDefault()});
-dlg.addEventListener('close',()=>{const k=sheet?.[0];sheet=null;showMis=false;if(S.view==='jogo'&&S.game&&k==='ply')after()});
+dlg.addEventListener('close',()=>{const k=sheet?.[0];sheet=null;if(S.view==='jogo'&&S.game&&k==='ply')after()});
 A.x=()=>{const k=sheet?.[0];close();if(k==='ply')after()};
 foto.addEventListener('change',()=>{const f=foto.files[0];if(!f||!fotoId)return;const u=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{const k=Math.min(1,640/im.width),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const old=S.photos[fotoId];S.photos[fotoId]=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);const s=sheet;if(!save()){old?S.photos[fotoId]=old:delete S.photos[fotoId];save()}render();if(s)open(...s)};im.src=u});

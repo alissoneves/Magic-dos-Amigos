@@ -1,4 +1,4 @@
-/* Eventos e missões do jogo. O app e o manual leem daqui. */
+/* Eventos do jogo. O app e o manual leem daqui. */
 /* i: imediato. gain/loss recebem o valor e devolvem o novo. */
 window.EVENTOS=[
 {id:'mare',g:'G',n:'Maré de vida',d:4,t:'Todo ganho de vida vale o dobro.',gain:n=>n*2},
@@ -20,16 +20,3 @@ window.EVENTOS=[
 {id:'roda',g:'U',n:'Mão nova',i:1,t:'Cada jogador descarta a mão e compra sete cartas.'},
 {id:'duelo',g:'B',n:'Duelo marcado',i:1,dois:1,t:'{p} e {q} escolhem uma criatura cada. Elas lutam entre si agora.'},
 {id:'cova',g:'B',n:'Cova aberta',i:1,t:'Cada jogador devolve uma criatura do próprio cemitério para a mão.'}];
-
-window.MISSOES=['Cause 10 ou mais de dano a um jogador em um único turno.',
- 'Conjure seu comandante três vezes.',
- 'Tenha dez ou mais criaturas em campo.',
- 'Passe uma rodada inteira sem perder vida, depois da rodada 4.',
- 'Destrua ou exile o comandante de alguém.',
- 'Elimine um jogador.',
- 'Convença alguém a atacar outra pessoa por você.',
- 'Anule ou redirecione uma mágica de um oponente.',
- 'Conjure três mágicas no mesmo turno.',
- 'Fique com 10 de vida ou menos e termine a rodada vivo.',
- 'Cause dano a todos os oponentes na mesma rodada.',
- 'Tenha a maior criatura da mesa no fim do seu turno.'];

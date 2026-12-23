@@ -1,6 +1,6 @@
 # Magic-dos-Amigos
 
-**Mesa de Commander**: contador de vida para a nossa mesa de Magic, com sorteio de comandantes, eventos que mudam as regras e desafios secretos.
+**Mesa de Commander**: contador de vida para a nossa mesa de Magic, com sorteio de comandantes e eventos que mudam as regras.
 
 - Jogar: https://alissoneves.github.io/Magic-dos-Amigos/
 - Manual completo: https://alissoneves.github.io/Magic-dos-Amigos/#manual
@@ -12,7 +12,7 @@ Os links funcionam depois de ligar o GitHub Pages: **Settings → Pages → Depl
 | Arquivo | O que tem |
 | --- | --- |
 | `decks.js` | Pool de decks: nome, tema, carta e cores |
-| `eventos.js` | Eventos e desafios secretos |
+| `eventos.js` | Eventos que mudam as regras |
 | `app.js`, `app.css`, `index.html` | O app e o manual |
 | `simbolos.js` | Símbolos de mana |
 | `cards.js`, `art/` | Artes e créditos, gerados por `baixar.py` |
