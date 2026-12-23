@@ -13,6 +13,7 @@ Os links funcionam depois de ligar o GitHub Pages: **Settings → Pages → Depl
 | --- | --- |
 | `decks.js` | Pool de decks: nome, tema, carta e cores |
 | `eventos.js` | Eventos que mudam as regras |
+| `som.js` | Sons, gerados na hora |
 | `fx.js` | Fogo, gotas, folhas e outros efeitos |
 | `app.js`, `app.css`, `index.html` | O app e o manual |
 | `simbolos.js` | Símbolos de mana |

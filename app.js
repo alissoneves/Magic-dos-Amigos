@@ -11,7 +11,7 @@ const EV=EVENTOS;
 const E=id=>EV.find(e=>e.id===id);
 
 const KEY='mesa-commander-1';
-let S={v:3,view:'mesa',players:[...Object.keys(DECKS),'Alisson'].map(n=>({id:n.toLowerCase(),name:n,on:true})),decks:[],off:{},photos:{},cfg:{life:40,evt:true,ev:{}},recent:[],wins:[],draw:{},game:null};
+let S={v:4,view:'mesa',players:[...Object.keys(DECKS),'Alisson'].map(n=>({id:n.toLowerCase(),name:n,on:true})),decks:[],off:{},photos:{},cfg:{life:40,evt:true,som:true,tempo:0,ev:{}},recent:[],hist:[],draw:{},game:null};
 let pend={},tm={},undo=[],D=null,rolling=null,sheet=null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch{return false}}
 const base=Object.entries(DECKS).flatMap(([o,l])=>l.map(([id,n,t,cards,c])=>({id,o,n,t,cards,c})));
@@ -30,25 +30,27 @@ function pic(d,attr=''){
  const one=f=>`<div class="pic" style="background-image:url('${esc(f)}')"></div>`;
  return fs.length>1?`<div class="duo" ${attr}>${fs.map(one).join('')}</div>`:one(fs[0]);
 }
+const tempos=()=>opt('tempo',S.cfg.tempo,[[0,'Sem limite'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']]),sons=()=>opt('som',S.cfg.som?1:0,[[1,'Com som'],[0,'Sem som']]);
 const btn=(a,t,o='',c='')=>`<button data-a="${a}" ${o} class="${c}">${t}</button>`;
 const opt=(a,cur,list)=>list.map(([v,t])=>`<button data-a="${a}" data-v="${v}" aria-pressed="${cur===v}">${t}</button>`).join('');
 
 /* ---------- telas ---------- */
+const tela=()=>({'#manual':'manual','#placar':'placar'})[location.hash]||'';
 function render(){
- const y=scrollY,man=location.hash==='#manual';
- if(man){app.innerHTML=vManual();save();return}
+ const y=scrollY,h=tela();SOM.liga(S.cfg.som);
+ if(h){app.innerHTML=h==='manual'?vManual():vPlacar();save();return}
  app.innerHTML=S.view==='jogo'&&S.game?vGame():S.view==='sorteio'?vDraw():vMesa();
  if(S.view==='jogo'&&S.game)paint();else scrollTo(0,y);
  save();
 }
 function vMesa(){
- const wins={};S.wins.forEach(w=>wins[w.p]=(wins[w.p]||0)+1);
+ const vit=Object.fromEntries(porJogador().map(j=>[j.id,j.v]));
  const l=live(),tot=all(),act=EV.filter(e=>!S.cfg.ev[e.id]).length;
- return `<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Mesa de Commander</h1>${btn('manual','Manual')}</div>
+ return `<div class="wrap"><div class="row" style="justify-content:space-between"><h1>Mesa de Commander</h1><div class="row">${btn('placar','Placar')}${btn('manual','Manual')}</div></div>
  <section><div class="row" style="justify-content:space-between"><h2>Quem joga hoje</h2>${btn('addp','Adicionar jogador')}</div>
  <div class="pl">${S.players.map(p=>`<article class="pcard ${p.on?'':'no'}">
   <input type="text" id="n-${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="18" aria-label="Nome do jogador">
-  <div class="row"><button data-a="on" data-p="${p.id}" aria-pressed="${p.on}">${p.on?'Vai jogar':'Fora hoje'}</button>${btn('delp','Remover',`data-p="${p.id}" aria-label="Remover ${esc(p.name)}"`)}${wins[p.name]?`<span class="soft">${plural(wins[p.name],'vitória','vitórias')}</span>`:''}</div></article>`).join('')}</div></section>
+  <div class="row"><button data-a="on" data-p="${p.id}" aria-pressed="${p.on}">${p.on?'Vai jogar':'Fora hoje'}</button>${btn('delp','Remover',`data-p="${p.id}" aria-label="Remover ${esc(p.name)}"`)}${vit[p.id]?`<span class="soft">${plural(vit[p.id],'vitória','vitórias')}</span>`:''}</div></article>`).join('')}</div></section>
  <section><div class="row" style="justify-content:space-between"><h2>Pool de sorteio</h2>${btn('decks','Editar decks')}</div>
  <p class="soft" style="margin-top:6px">${l.length===tot.length?`${tot.length} decks`:`${l.length} de ${tot.length} decks`} no sorteio, para qualquer jogador. Todos já começam dentro: toque só nos que você quer <b>tirar</b>.</p>
  <div class="row" style="margin-top:10px">${grupos().map(n=>{const g=tot.filter(d=>dono(d)===n),k=g.filter(d=>!S.off[d.id]).length;return `<button data-a="grp" data-v="${esc(n)}">${k?'Tirar':'Pôr'} os de ${esc(n)} <span class="soft">${k} de ${g.length}</span></button>`}).join('')}${l.length<tot.length?btn('todos','Pôr todos'):''}</div>
@@ -56,8 +58,9 @@ function vMesa(){
  <section style="display:grid;gap:18px"><h2>Regras da partida</h2>
  <div><p class="soft">Vida inicial</p><div class="row">${opt('life',S.cfg.life,[[20,'20'],[30,'30'],[40,'40'],[60,'60']])}</div></div>
  <div><p class="soft">Um evento por vez, com ${DURACAO} rodadas cada</p><div class="row">${opt('evt',S.cfg.evt?1:0,[[1,'Com eventos'],[0,'Sem eventos']])}</div></div>
+ <div><p class="soft">Tempo por turno</p><div class="row">${tempos()}</div></div>
+ <div><p class="soft">Sons</p><div class="row">${sons()}</div></div>
  <details id="evs"><summary><span>Baralho de eventos</span><span class="soft">${act} de ${EV.length}</span></summary>${EV.map(e=>`<div class="ev">${gl(e.g)}<div><b>${e.n}</b><br><span class="soft">${edesc(e)}</span></div><button data-a="ev" data-v="${e.id}" aria-pressed="${!S.cfg.ev[e.id]}">${S.cfg.ev[e.id]?'Fora':'Dentro'}</button></div>`).join('')}</details></section>
- ${S.wins.length?`<section><h2>Últimas vitórias</h2><div style="margin-top:10px">${S.wins.slice(-6).reverse().map(w=>`<p>${esc(w.p)} com ${esc(w.d)} <span class="soft">em ${esc(w.dt)}</span></p>`).join('')}</div></section>`:''}
  </div><div class="bar"><div>${S.game?btn('volta','Voltar à partida'):''}${btn('sortear','Sortear comandantes','','hot big')}</div></div>`;
 }
 function vDraw(){
@@ -83,8 +86,9 @@ function vManual(){
  <dt>Contorno laranja</dt><dd>Mostra de quem é a vez.</dd>
  <dt>Passar turno</dt><dd>Vai para o próximo jogador vivo. Quando todos jogam, a rodada vira.</dd>
  <dt>Barra do topo</dt><dd>Mostra o evento ativo e quantas rodadas faltam. Toque para ler ou encerrar.</dd>
+ <dt>Cronômetro</dt><dd>Opcional, de 1 a 5 minutos por turno. Bipa nos últimos 10 segundos e avisa no fim, mas não passa a vez sozinho. Toque nele para pausar.</dd>
  <dt>Desfazer</dt><dd>Volta uma ação por vez, até 80.</dd>
- <dt>Menu</dt><dd>Sortear outro evento, histórico, sortear quem começa, tela cheia e encerrar.</dd></dl></section>
+ <dt>Menu</dt><dd>Sortear outro evento, histórico, placar, sortear quem começa, tela cheia, encerrar, tempo por turno e sons.</dd></dl></section>
  <section id="dano"><h2>Registre um ataque</h2><p>Toque em <b>Dano</b> no painel de quem apanhou. Informe quem causou, quanto, a cor e se foi criatura ou mágica. O app mostra o resultado antes de aplicar.</p><dl>
  <dt>É o comandante</dt><dd>Soma no dano de comandante daquele oponente.</dd>
  <dt>Lifelink</dt><dd>Quem causou ganha a vida correspondente.</dd>
@@ -94,7 +98,8 @@ function vManual(){
  <h3>O app faz a conta</h3>${lst(EV.filter(conta))}<h3>Vocês aplicam na mesa</h3>${lst(EV.filter(e=>!conta(e)))}</section>
  <section id="fim"><h2>Eliminação e vitória</h2><p>Sai do jogo quem chega a 0 de vida, 10 de veneno ou 21 de dano de um mesmo comandante.</p>
  <p><b>Vingança do além.</b> Quando já há alguém eliminado, o próximo evento vem em dupla. Um dos eliminados, sorteado, escolhe qual cai sobre os vivos.</p>
- <p>O último de pé vence. Ao salvar, a vitória entra no placar com o nome do comandante e o app já sorteia a próxima.</p></section>
+ <p>O último de pé vence. Ao salvar, a partida entra no placar e o app já sorteia a próxima.</p>
+ <p><b>Placar.</b> Mostra os comandantes que mais vencem, as vitórias e as eliminações de cada um. A eliminação vai para quem causou o último dano no botão Dano ou no dano de comandante. Se a vida zerar pelos botões − ou −5, o app pergunta quem foi. No último duelo, conta para quem venceu.</p></section>
  <section id="duvidas"><h2>Dúvidas da mesa</h2><dl>
  <dt>E se a gente encerrar um evento antes?</dt><dd>Sai outro na próxima virada de rodada. Pelo Menu, dá para trocar na hora.</dd>
  <dt>Os eventos de “cada rodada” já valem na primeira?</dt><dd>Sim. Agem assim que saem e em mais ${DURACAO-1} viradas.</dd>
@@ -103,6 +108,24 @@ function vManual(){
  <dt>Posso criar decks?</dt><dd>Sim, em Editar decks. Lá também se troca a foto de qualquer comandante.</dd>
  <dt>Meus amigos veem a mesma partida?</dt><dd>Não. Cada aparelho guarda seus nomes, placar e partida. Usem um só na mesa.</dd></dl></section>
  </div><div class="bar"><div>${btn('sai',S.view==='jogo'&&S.game?'Voltar à partida':'Voltar à mesa','','hot big')}</div></div>`}
+/* ---------- placar: tudo sai de S.hist, uma entrada por partida salva ---------- */
+const mortes=id=>S.game.ps.filter(p=>p.morto&&p.por===id).length;
+function soma(chave,info){const m={};S.hist.forEach(h=>h.ps.forEach(x=>{const k=chave(x),o=m[k]=m[k]||{j:0,v:0,k:0};Object.assign(o,info(x));o.j++;o.v+=x.w?1:0;o.k+=x.k||0}));return Object.values(m).sort((a,b)=>b.v-a.v||b.v/b.j-a.v/a.j||b.k-a.k)}
+const porJogador=()=>soma(x=>x.pid||x.p,x=>({id:x.pid,n:S.players.find(p=>p.id===x.pid)?.name||x.p})),porDeck=()=>soma(x=>x.id||x.d,x=>({id:x.id,n:x.d}));
+let zerar=false;
+function vPlacar(){
+ const H=S.hist,J=porJogador(),Dk=porDeck(),best=Dk.find(d=>d.v),mk=[...J].sort((a,b)=>b.k-a.k)[0],mv=Math.max(1,...J.map(j=>j.v)),mm=Math.max(1,...J.map(j=>j.k)),lg=[...H].filter(h=>h.r).sort((a,b)=>b.r-a.r)[0];
+ const bar=(n,m,c)=>`<div class="bl"><i class="${c}" style="width:${n/m*100}%"></i></div>`;
+ const volta=btn('sai',S.view==='jogo'&&S.game?'Voltar à partida':'Voltar à mesa','','hot big');
+ if(!H.length)return `<div class="wrap man"><h1>Placar</h1><section><h2>Nenhuma partida salva ainda</h2><p>Quando alguém vencer, toque em “Salvar vitória”. Aqui aparecem os comandantes que mais vencem, quem mais elimina e o histórico da mesa.</p></section></div><div class="bar"><div>${volta}</div></div>`;
+ return `<div class="wrap man"><h1>Placar</h1><p class="soft">${plural(H.length,'partida salva','partidas salvas')}</p>
+ ${best?`<section class="top1 ${deck(best.id).c[0]}">${pic(deck(best.id))}<div><p>Comandante que mais vence</p><h2>${esc(best.n)}</h2><p>${plural(best.v,'vitória','vitórias')} em ${plural(best.j,'partida','partidas')}</p></div></section>`:''}
+ <section><h2>Jogadores</h2><div class="plac">${J.map(j=>`<div><h3>${esc(j.n)}</h3><p class="lb"><span>Vitórias</span><b>${j.v}</b> <span class="soft">de ${plural(j.j,'partida','partidas')}</span></p>${bar(j.v,mv,'v')}<p class="lb"><span>Eliminações</span><b>${j.k}</b></p>${bar(j.k,mm,'k')}</div>`).join('')}</div>
+ ${mk?.k?`<p>Quem mais elimina: <b>${esc(mk.n)}</b>, com ${plural(mk.k,'eliminação','eliminações')}.</p>`:''}${lg?`<p>Partida mais longa: ${plural(lg.r,'rodada','rodadas')}, em ${esc(lg.dt)}.</p>`:''}</section>
+ <section><h2>Comandantes</h2><div class="cmds">${Dk.slice(0,12).map(d=>`<div class="dk">${pic(deck(d.id))}<div><b>${esc(d.n)}</b><br><span class="soft">${plural(d.v,'vitória','vitórias')} em ${plural(d.j,'partida','partidas')}${d.k?`, ${plural(d.k,'eliminação','eliminações')}`:''}</span></div></div>`).join('')}</div></section>
+ <section><h2>Últimas partidas</h2>${H.slice(-10).reverse().map(h=>{const w=h.ps.find(x=>x.w);return `<p><b>${w?`${esc(w.p)} com ${esc(w.d)}`:'Empate'}</b> <span class="soft">${esc(h.dt)}${h.r?`, ${plural(h.r,'rodada','rodadas')}`:''}</span></p>`}).join('')}</section>
+ <section><div class="row">${zerar?`${btn('zera2','Apagar tudo mesmo','','hot')}${btn('zera0','Cancelar')}`:btn('zera1','Zerar placar')}</div></section>
+ </div><div class="bar"><div>${volta}</div></div>`}
 const etxt=e=>E(e.id).t.replace('{c}',COR[e.c]).replace('{p}',nm(e.p)),ecor=e=>e.c||E(e.id).g;
 const ename=e=>E(e.id).cor?`${e.id==='furia'?'Fúria':'Fraqueza'} ${COR[e.c]}`:E(e.id).n;
 function vGame(){
@@ -112,7 +135,7 @@ const o=g.act[0];
  <div class="pans n${n}">${g.ps.map(p=>{const d=deck(p.deck);return `<section class="pan ${d.c[0]} ${p.flip?'flip':''}" id="p-${p.id}" aria-label="${esc(p.name)}"><button class="art" data-a="ply" data-p="${p.id}" aria-label="Detalhes de ${esc(p.name)}, ${esc(d.n)}">${pic(d)}<b>${esc(p.name)}</b></button><div class="stripe">${[...d.c].map(c=>`<i class="${c}"></i>`).join('')}</div>
  <div class="ctl"><div class="info"><span class="l"></span><span class="r"></span></div><div class="life"><button data-a="chg" data-p="${p.id}" data-v="-1" aria-label="Menos 1">−</button><output></output><button data-a="chg" data-p="${p.id}" data-v="1" aria-label="Mais 1">+</button></div>
  <div class="quick"><button data-a="chg" data-p="${p.id}" data-v="-5">−5</button><button data-a="dano" data-p="${p.id}">Dano</button><button data-a="chg" data-p="${p.id}" data-v="5">+5</button></div></div></section>`}).join('')}</div>
- <div class="foot">${btn('menu','Menu')}${btn('undo','Desfazer','id="un"')}${btn('pass',`<span id="ps"></span>`,'','hot')}</div></div>`;
+ ${S.cfg.tempo?`<button class="clk" data-a="pausa"><i></i><span></span></button>`:''}<div class="foot">${btn('menu','Menu')}${btn('undo','Desfazer','id="un"')}${btn('pass',`<span id="ps"></span>`,'','hot')}</div></div>`;
 }
 
 function paint(){
@@ -127,6 +150,20 @@ function paint(){
   el.classList.toggle('out',out(p));el.classList.toggle('on',i===g.turn)});
  $('#un').disabled=!undo.length;$('#ps').textContent=`Passar turno, rodada ${g.round}`;
 }
+/* ---------- cronômetro: mostra o tempo do turno, não passa a vez sozinho ---------- */
+const clk={g:0,pausa:false,ult:0,seg:null};
+const zera=()=>{clk.g=0;clk.pausa=false;clk.seg=null;relogio()};
+function relogio(){
+ const n=Date.now(),d=Math.min(1000,n-clk.ult);clk.ult=n;const el=$('.clk'),g=S.game;if(!el||!g)return;
+ const parado=clk.pausa||document.hidden||dlg.open&&['offer','win','quem'].includes(sheet?.[0]);
+ if(!parado)clk.g+=d;
+ const T=S.cfg.tempo,f=T-clk.g/1000,s=Math.ceil(f),a=Math.abs(f<0?Math.floor(-f):s),m=`${Math.floor(a/60)}:${String(a%60).padStart(2,'0')}`;
+ if(s!==clk.seg&&!parado){if(s>0&&s<=10&&clk.seg!==null)SOM.toca('aviso');if(s<=0&&clk.seg>0)SOM.toca('tempo');clk.seg=s}
+ el.firstElementChild.style.transform=`scaleX(${Math.max(0,Math.min(1,f/T))})`;
+ el.lastElementChild.textContent=(clk.pausa?`Pausado em ${m}. Toque para continuar`:f<=0?`${g.ps[g.turn].name}, acabou o tempo! +${m}`:`${g.ps[g.turn].name}: ${m}`);
+ el.classList.toggle('fim',f<=10);
+}
+setInterval(relogio,250);
 const sg=n=>n>0?'+'+n:n<0?'−'+-n:'0';
 
 /* ---------- regras ---------- */
@@ -137,10 +174,19 @@ function mark(){undo.push(JSON.stringify(S.game));if(undo.length>80)undo.shift()
 const log=t=>{S.game.log.push(`Rodada ${S.game.round}: ${t}`);if(S.game.log.length>200)S.game.log.shift()};
 function flush(id){
  clearTimeout(tm[id]);const raw=pend[id];delete pend[id];if(!raw||!S.game)return;
- const p=S.game.ps.find(x=>x.id===id),v=eff(p,raw);mark();p.life+=v;log(`${p.name} ${sg(v)}, ficou com ${p.life}`);after();
+ const p=S.game.ps.find(x=>x.id===id),v=eff(p,raw);mark();p.life+=v;if(v<0)p.ult=null;SOM.toca(v>0?'mais':v<0?'menos':'');log(`${p.name} ${sg(v)}, ficou com ${p.life}`);after();
 }
 const flushAll=()=>Object.keys(pend).forEach(flush);
-function after(){paint();save();const g=S.game,a=alive(g);if(a.length<2&&!g.end&&!dlg.open)open('win')}
+/* p.ult: quem causou a última perda. id de jogador, 'evento' ou null (não sabemos, o app pergunta) */
+function after(){
+ const g=S.game,a=alive(g);let caiu=false;g.perg=g.perg||[];
+ g.ps.forEach(p=>{const f=out(p);
+  if(f&&!p.morto){p.morto=true;caiu=true;p.por=p.ult??(a.length===1?a[0].id:null);if(p.por===null)g.perg.push(p.id);log(`${p.name} foi eliminado`+(p.por&&p.por!=='evento'?` por ${nm(p.por)}`:''))}
+  if(!f&&p.morto){p.morto=false;p.por=null;g.perg=g.perg.filter(x=>x!==p.id)}});
+ if(caiu)SOM.toca('fora');
+ paint();save();resto();
+}
+function resto(){const g=S.game;if(!g||g.offer||S.view!=='jogo'||tela()||dlg.open)return;if(g.perg?.length)return open('quem',g.perg[0]);if(alive(g).length<2&&!g.end){open('win');SOM.toca('venceu')}}
 function color(){const s=[...new Set(alive(S.game).flatMap(p=>[...deck(p.deck).c]))].filter(c=>c!=='C');return rnd(s.length?s:['R'])}
 function make(id){
  const e=E(id),a=alive(S.game),o={id};
@@ -162,19 +208,19 @@ function pull(){
 function accept(i){
  const g=S.game,o=g.offer.l[i],e=E(o.id);mark();g.offer=null;log(`evento ${ename(o)}`);
  g.act=[{...o,left:DURACAO}];const av=agir();
- close();render();if(av)aviso(av);if(ecor(o)==='R')FX.play($('#fx'),'R',2600);after();
+ close();render();if(av)aviso(av);if(ecor(o)==='R')FX.play($('#fx'),'R',2600);zera();after();
 }
 /* efeito de começo de rodada do evento ativo */
-function agir(){const g=S.game,o=g.act[0],e=o&&E(o.id);if(!e?.go||alive(g).length<2)return '';o.txt=e.go(alive(g));log(`${e.n}: ${o.txt}`);return `${e.n}: ${o.txt}`}
+function agir(){const g=S.game,o=g.act[0],e=o&&E(o.id);if(!e?.go||alive(g).length<2)return '';const vv=alive(g);o.txt=e.go(vv);vv.forEach(p=>p.ult='evento');log(`${e.n}: ${o.txt}`);return `${e.n}: ${o.txt}`}
 let tt;function aviso(t){const a=$('#aviso');a.textContent=t;a.className='on';clearTimeout(tt);tt=setTimeout(()=>a.className='',3600)}
 function pass(){
  flushAll();if(dlg.open)return;const g=S.game;if(alive(g).length<2)return open('win');
  mark();let i=g.turn,nr=false,av='';
  do{i++;if(i>=g.ps.length){i=0;nr=true}}while(out(g.ps[i]));
- g.turn=i;
+ g.turn=i;zera();SOM.toca('turno');
  if(nr){g.round++;g.act.forEach(e=>e.left--);g.act=g.act.filter(e=>e.left>0);
   if(g.act.length)av=agir();else if(S.cfg.evt)pull()}
- render();if(av)aviso(av);if(g.offer)open('offer','gira');else{if(nr&&g.act[0]&&ecor(g.act[0])==='R')FX.play($('#fx'),'R',1800);after()}
+ render();if(av)aviso(av);if(g.offer)open('offer','gira');else{if(nr&&g.act[0]&&ecor(g.act[0])==='R'){FX.play($('#fx'),'R',1800);SOM.toca('R')}after()}
 }
 function hits(){
  const g=S.game,src=g.ps.find(p=>p.id===D.src),ts=D.all?alive(g).filter(p=>p.id!==D.src):[g.ps.find(p=>p.id===D.t)];
@@ -184,7 +230,7 @@ function hits(){
 }
 
 /* ---------- janelas ---------- */
-function open(k,a){sheet=[k,a];const f={decks:sDecks,pick:sPick,add:sAdd,ply:sPly,dano:sDano,offer:sOffer,see:sSee,menu:sMenu,log:sLog,win:sWin,falta:sFalta}[k];
+function open(k,a){sheet=[k,a];const f={decks:sDecks,pick:sPick,add:sAdd,ply:sPly,dano:sDano,offer:sOffer,see:sSee,menu:sMenu,log:sLog,win:sWin,quem:sQuem,falta:sFalta}[k];
  const y=dlg.open?dlg.scrollTop:0;dlg.className=k==='offer'?'full':'';dlg.innerHTML=f(a);if(!dlg.open){dlg.showModal();dlg.scrollTop=0}else dlg.scrollTop=y;if(k==='offer')sorteia(a)}
 const close=()=>{sheet=null;if(dlg.open)dlg.close()};
 const head=t=>`<div class="top"><h2>${t}</h2>${btn('x','Fechar')}</div>`;
@@ -219,18 +265,21 @@ function sOffer(fase){const o=S.game.offer,topo=o.who?`<h2>${esc(o.who)} escolhe
 /* roleta: a fita corre e para na carta sorteada */
 let gt;function sorteia(fase){
  clearTimeout(gt);
- if(fase!=='gira'){const l=S.game.offer.l;FX.play(dlg.querySelector('.fxc'),(l.find(e=>ecor(e)==='R')||l[0]).id?ecor(l.find(e=>ecor(e)==='R')||l[0]):'W',3400);return}
+ if(fase!=='gira'){const l=S.game.offer.l,c=ecor(l.find(e=>ecor(e)==='R')||l[0]);FX.play(dlg.querySelector('.fxc'),c,3400);SOM.toca(c);return}
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return open('offer');
  const js=[...dlg.querySelectorAll('.jan')];let fim=0;
  js.forEach((j,i)=>{const f=j.firstElementChild,c=f.children[26],x=j.clientWidth/2-c.offsetLeft-c.offsetWidth/2,d=3000+i*700;fim=d;
   f.animate([{transform:'translateX(0)'},{transform:`translateX(${x-c.offsetWidth*.22}px)`,offset:.9,easing:'ease-in-out'},{transform:`translateX(${x}px)`}],{duration:d,easing:'cubic-bezier(.12,.7,.12,1)',fill:'forwards'});
-  setTimeout(()=>c.classList.add('ok'),d)});
+  setTimeout(()=>{if(c.isConnected){c.classList.add('ok');SOM.toca('parou')}},d);
+  /* um tique a cada carta que passa pela seta */
+  let u=null;const tq=()=>{if(!f.isConnected||c.classList.contains('ok'))return;const k=Math.floor((j.clientWidth/2-new DOMMatrix(getComputedStyle(f).transform).m41)/(c.offsetWidth+12));if(u!==null&&k!==u)SOM.toca('tique');u=k;requestAnimationFrame(tq)};tq()});
  gt=setTimeout(()=>{if(sheet?.[0]==='offer'&&S.game?.offer)open('offer')},fim+650);
 }
 function sSee(i){const o=S.game.act[i];return evc(o,`<div class="row">${btn('x','Fechar','','hot')}${btn('rmev','Encerrar evento',`data-v="${i}"`)}</div>`,plural(o.left,'rodada restante','rodadas restantes')+'.')}
-function sMenu(){return `<div class="sh">${head('Partida')}${btn('pull','Sortear outro evento','','hot big')}${btn('log','Ver histórico')}${btn('manual','Manual')}${btn('first','Sortear quem começa')}${btn('full','Tela cheia')}${btn('mesa','Ir para a preparação')}${btn('quit','Encerrar sem vencedor')}</div>`}
+function sMenu(){return `<div class="sh">${head('Partida')}${btn('pull','Sortear outro evento','','hot big')}${btn('log','Ver histórico')}${btn('manual','Manual')}${btn('placar','Placar')}${btn('first','Sortear quem começa')}${btn('full','Tela cheia')}${btn('mesa','Ir para a preparação')}${btn('quit','Encerrar sem vencedor')}<div><p class="soft">Tempo por turno</p><div class="row">${tempos()}</div></div><div><p class="soft">Sons</p><div class="row">${sons()}</div></div></div>`}
+function sQuem(id){const g=S.game,p=gp(id);return `<div class="hero" style="display:grid;filter:grayscale(1)">${pic(deck(p.deck))}</div><div class="sh"><h2>Quem eliminou ${esc(p.name)}?</h2>${alive(g).map(q=>btn('quem',esc(q.name),`data-p="${id}" data-v="${q.id}"`,'big')).join('')}<div class="row">${btn('quem','Ninguém',`data-p="${id}" data-v="evento"`)}${btn('undo','Desfazer')}</div></div>`}
 function sLog(){return `<div class="sh">${head('Histórico')}<div class="log">${[...S.game.log].reverse().map(l=>`<p>${esc(l)}</p>`).join('')||'<p>Nada aconteceu ainda.</p>'}</div></div>`}
-function sWin(){const w=alive(S.game)[0],d=w&&deck(w.deck);return w?`<div class="hero pop" style="display:grid;height:300px">${pic(d)}</div><div class="sh"><h2>${esc(w.name)} venceu com ${esc(d.n)}</h2><p>Terminou com ${w.life} de vida na rodada ${S.game.round}.</p>${btn('won','Salvar vitória e sortear de novo','','hot big')}<div class="row">${btn('undo','Desfazer')}${btn('keep','Continuar jogando')}</div></div>`:`<div class="sh"><h2>Empate</h2><p>Ninguém sobrou de pé.</p><div class="row">${btn('quit','Encerrar','','hot')}${btn('undo','Desfazer')}</div></div>`}
+function sWin(){const w=alive(S.game)[0],d=w&&deck(w.deck);return w?`<div class="hero pop" style="display:grid;height:300px">${pic(d)}</div><div class="sh"><h2>${esc(w.name)} venceu com ${esc(d.n)}</h2><p>Terminou com ${w.life} de vida na rodada ${S.game.round}${mortes(w.id)?` e eliminou ${plural(mortes(w.id),'jogador','jogadores')}`:''}.</p>${btn('won','Salvar vitória e sortear de novo','','hot big')}<div class="row">${btn('undo','Desfazer')}${btn('keep','Continuar jogando')}</div></div>`:`<div class="sh"><h2>Empate</h2><p>Ninguém sobrou de pé.</p><div class="row">${btn('won','Salvar empate e sortear de novo','','hot')}${btn('undo','Desfazer')}</div></div>`}
 
 /* ---------- sorteio ---------- */
 function one(outros,antes){const l=live().filter(d=>!outros.includes(d.id)),novo=l.filter(d=>d.id!==antes),c=novo.filter(d=>!S.recent.includes(d.id));return rnd(c.length?c:novo.length?novo:l)?.id||antes}
@@ -248,7 +297,7 @@ function start(){
  S.game={ini:S.cfg.life,round:1,turn:Math.floor(Math.random()*ps.length),act:[],offer:null,log:[],pile:shuffle(EV.map(e=>e.id)),ps:ps.map(p=>({id:p.id,name:p.name,deck:S.draw[p.id],life:S.cfg.life,psn:0,cmd:{},flip:false}))};
  /* quem começa vira o primeiro da ordem, para a rodada fechar certo */
  const g=S.game;g.ps=[...g.ps.slice(g.turn),...g.ps.slice(0,g.turn)];g.turn=0;log(`${g.ps[0].name} começa`);
- S.recent=[...ps.map(p=>S.draw[p.id]),...S.recent].slice(0,ps.length*2);S.view='jogo';if(S.cfg.evt)pull();render();if(S.game.offer)open('offer','gira');navigator.wakeLock?.request('screen').catch(()=>{});
+ S.recent=[...ps.map(p=>S.draw[p.id]),...S.recent].slice(0,ps.length*2);S.view='jogo';zera();if(S.cfg.evt)pull();render();if(S.game.offer)open('offer','gira');navigator.wakeLock?.request('screen').catch(()=>{});
 }
 
 /* ---------- toques ---------- */
@@ -264,23 +313,27 @@ const A={
  saved:b=>{const n=$('#dn').value.trim();if(!n)return $('#dn').focus();S.decks.push({id:'x'+uid(),o:$('#do').value,n,t:$('#dt').value.trim(),c:nc||'C',own:1});render();open('decks')},
  deld:b=>{const id=b.dataset.d;S.decks=S.decks.filter(d=>d.id!==id);delete S.photos[id];render();open('decks')},
  foto:b=>{fotoId=b.dataset.d;foto.value='';foto.click()},
- life:b=>{S.cfg.life=+b.dataset.v;render()},evt:b=>{S.cfg.evt=!!+b.dataset.v;render()},
+ life:b=>{S.cfg.life=+b.dataset.v;render()},tempo:b=>{S.cfg.tempo=+b.dataset.v;zera();render();if(dlg.open)open('menu')},som:b=>{S.cfg.som=!!+b.dataset.v;SOM.liga(S.cfg.som);SOM.abre();SOM.toca('mais');render();if(dlg.open)open('menu')},
+ pausa:()=>{clk.pausa=!clk.pausa;relogio()},placar:()=>{flushAll();if(dlg.open&&sheet?.[0]!=='menu')return;close();location.hash='placar'},
+ zera1:()=>{zerar=true;render()},zera0:()=>{zerar=false;render()},zera2:()=>{zerar=false;S.hist=[];render()},
+ quem:b=>{const g=S.game,p=gp(b.dataset.p);p.por=b.dataset.v;g.perg=g.perg.filter(x=>x!==p.id);if(p.por!=='evento')log(`${nm(p.por)} eliminou ${p.name}`);close();save();resto()},
+ evt:b=>{S.cfg.evt=!!+b.dataset.v;render()},
  ev:b=>{const v=b.dataset.v;S.cfg.ev[v]?delete S.cfg.ev[v]:S.cfg.ev[v]=1;render();$('#evs').open=true},
  sortear:()=>{const on=S.players.filter(p=>p.on);if(on.length<2)return open('falta','j');if(live().length<on.length)return open('falta','d');roll(on.map(p=>p.id))},
  todosja:()=>{S.off={};close();A.sortear()},again:b=>roll([b.dataset.p]),pick:b=>open('pick',b.dataset.p),
  pickd:b=>{const id=b.dataset.p,d=b.dataset.d,q=S.players.find(x=>x.on&&x.id!==id&&S.draw[x.id]===d);if(q)S.draw[q.id]=S.draw[id];S.draw[id]=d;close();render()},
  mesa:()=>{flushAll();close();S.view='mesa';render()},volta:()=>{S.view='jogo';render();if(S.game.offer)open('offer')},start,
  chg:b=>{const id=b.dataset.p;pend[id]=(pend[id]||0)+ +b.dataset.v;clearTimeout(tm[id]);tm[id]=setTimeout(flush,1200,id);paint()},
- pass,undo:()=>{if(Object.keys(pend).length){Object.keys(pend).forEach(k=>{clearTimeout(tm[k]);delete pend[k]});paint();return}if(undo.length){S.game=JSON.parse(undo.pop());close();render();if(S.game.offer)open('offer')}},
+ pass,undo:()=>{if(Object.keys(pend).length){Object.keys(pend).forEach(k=>{clearTimeout(tm[k]);delete pend[k]});paint();return}if(undo.length){const t=S.game.turn;S.game=JSON.parse(undo.pop());if(S.game.turn!==t)zera();close();render();if(S.game.offer)open('offer')}},
  ply:b=>{flushAll();if(!dlg.open)open('ply',b.dataset.p)},
  dano:b=>{flushAll();if(dlg.open)return;const g=S.game,t=b.dataset.p,a=g.ps[g.turn],s=a.id!==t?a:g.ps.find(p=>p.id!==t&&!out(p))||g.ps.find(p=>p.id!==t);D={t,src:s.id,n:1,cri:true,cor:[deck(s.deck).c[0]],cmd:false,link:false,all:false};open('dano')},
  dsrc:b=>{D.src=b.dataset.v;D.cor=D.cmd?[...deck(gp(D.src).deck).c]:[deck(gp(D.src).deck).c[0]];open('dano')},
  dn:b=>{D.n=Math.max(0,D.n+ +b.dataset.v);open('dano')},dcri:b=>{D.cri=!!+b.dataset.v;open('dano')},
  dcor:b=>{const v=b.dataset.v;D.cor=v==='C'?['C']:D.cor.includes(v)?D.cor.filter(c=>c!==v):[...D.cor.filter(c=>c!=='C'),v];open('dano')},
  dt:b=>{const v=b.dataset.v;D[v]=!D[v];if(v==='cmd'&&D.cmd){D.cri=true;D.cor=[...deck(gp(D.src).deck).c]}open('dano')},
- dok:()=>{mark();const r=hits();r.h.forEach(({p,v})=>{p.life-=v;if(D.cmd)p.cmd[D.src]=(p.cmd[D.src]||0)+v;log(`${r.src.name} causou ${v} em ${p.name}`)});if(r.heal){r.src.life+=r.heal;log(`${r.src.name} ${sg(r.heal)}`)}close();after()},
- cmd:b=>{const p=gp(b.dataset.p),q=b.dataset.q,v=+b.dataset.v,c=p.cmd[q]||0;if(c+v<0)return;mark();p.cmd[q]=c+v;p.life-=v;paint();save();open('ply',p.id)},
- psn:b=>{const p=gp(b.dataset.p),v=+b.dataset.v;if(p.psn+v<0)return;mark();p.psn+=v;paint();save();open('ply',p.id)},
+ dok:()=>{mark();const r=hits();r.h.forEach(({p,v})=>{p.life-=v;if(v)p.ult=D.src;if(D.cmd)p.cmd[D.src]=(p.cmd[D.src]||0)+v;log(`${r.src.name} causou ${v} em ${p.name}`)});SOM.toca('menos');if(r.heal){r.src.life+=r.heal;if(r.heal<0)r.src.ult='evento';log(`${r.src.name} ${sg(r.heal)}`)}close();after()},
+ cmd:b=>{const p=gp(b.dataset.p),q=b.dataset.q,v=+b.dataset.v,c=p.cmd[q]||0;if(c+v<0)return;mark();p.cmd[q]=c+v;p.life-=v;if(v>0)p.ult=q;paint();save();open('ply',p.id)},
+ psn:b=>{const p=gp(b.dataset.p),v=+b.dataset.v;if(p.psn+v<0)return;mark();p.psn+=v;if(v>0)p.ult=null;paint();save();open('ply',p.id)},
  flip:b=>{const p=gp(b.dataset.p);p.flip=!p.flip;close();render()},
  pula:()=>open('offer'),acc:b=>accept(+b.dataset.v),see:b=>open('see',+b.dataset.v),rmev:b=>{mark();S.game.act.splice(+b.dataset.v,1);close();render()},
  menu:()=>{flushAll();if(!dlg.open)open('menu')},log:()=>open('log'),
@@ -289,12 +342,12 @@ const A={
  full:()=>{close();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch?.(()=>{})},
  quit:()=>{S.game=null;undo=[];close();S.view='mesa';render()},
  keep:()=>{S.game.end=true;close();save()},
- won:()=>{const w=alive(S.game)[0];S.wins.push({p:w.name,d:deck(w.deck).n,dt:new Date().toLocaleDateString('pt-BR')});S.game=null;undo=[];close();roll(S.players.filter(p=>p.on).map(p=>p.id))}
+ won:()=>{const g=S.game;S.hist.push({dt:new Date().toLocaleDateString('pt-BR'),r:g.round,ps:g.ps.map(p=>({pid:p.id,p:p.name,id:p.deck,d:deck(p.deck).n,w:out(p)?0:1,k:mortes(p.id)}))});S.game=null;undo=[];close();roll(S.players.filter(p=>p.on).map(p=>p.id))}
 };
 const pl=b=>S.players.find(p=>p.id===b.dataset.p),gp=id=>S.game.ps.find(p=>p.id===id);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a](b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');SOM.abre();if(b&&!b.disabled)A[b.dataset.a](b)});
 document.addEventListener('input',e=>{const id=e.target.dataset?.name;if(id){S.players.find(p=>p.id===id).name=e.target.value.trim()||'Jogador';save()}});
-dlg.addEventListener('cancel',e=>{if(sheet?.[0]==='offer'||sheet?.[0]==='win')e.preventDefault()});
+dlg.addEventListener('cancel',e=>{if(sheet?.[0]==='offer'||sheet?.[0]==='win'||sheet?.[0]==='quem')e.preventDefault()});
 dlg.addEventListener('close',()=>{const k=sheet?.[0];sheet=null;if(S.view==='jogo'&&S.game&&k==='ply')after()});
 A.x=()=>{const k=sheet?.[0];close();if(k==='ply')after()};
 foto.addEventListener('change',()=>{const f=foto.files[0];if(!f||!fotoId)return;const u=URL.createObjectURL(f),im=new Image();
@@ -303,9 +356,11 @@ function boot(d){try{const o=d?.S||JSON.parse(localStorage.getItem(KEY));if(o?.p
   /* versão 1 não tinha o Alisson */
   if(o.cfg?.every===0)S.cfg.evt=false;delete S.cfg.every;delete S.cfg.mis;
   if(S.game){S.game.act=S.game.act.slice(-1);S.game.act.forEach(e=>e.left=Math.min(e.left,DURACAO))}
-  S.v=3;if(!o.v){if(!S.players.some(p=>p.name.trim().toLowerCase()==='alisson'))S.players.push({id:'alisson',name:'Alisson',on:S.players.filter(p=>p.on).length<6})}}}catch{}
- render();if(S.view==='jogo'&&S.game?.offer&&location.hash!=='#manual')open('offer')}
-addEventListener('hashchange',()=>{close();render();scrollTo(0,0);if(location.hash!=='#manual'&&S.view==='jogo'&&S.game?.offer)open('offer')});
+  if((o.v||0)<4&&o.wins){S.hist=o.wins.map(w=>({dt:w.dt,ps:[{pid:S.players.find(p=>p.name===w.p)?.id,p:w.p,id:all().find(d=>d.n===w.d)?.id,d:w.d,w:1,k:0}]}));delete S.wins}
+  if(S.game)S.game.ps.forEach(p=>{if(out(p)&&p.morto===undefined){p.morto=true;p.por='evento'}});
+  S.v=4;if(!o.v){if(!S.players.some(p=>p.name.trim().toLowerCase()==='alisson'))S.players.push({id:'alisson',name:'Alisson',on:S.players.filter(p=>p.on).length<6})}}}catch{}
+ render();if(S.view==='jogo'&&S.game?.offer&&!tela())open('offer');else resto()}
+addEventListener('hashchange',()=>{close();render();scrollTo(0,0);if(!tela()&&S.view==='jogo'&&S.game?.offer)open('offer');else resto()});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
